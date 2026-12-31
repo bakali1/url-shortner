@@ -5,14 +5,14 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-medium transition-all duration-300 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-soft",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-medium transition-[color,background-color,border-color,translate] duration-200 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-soft",
   {
     variants: {
       variant: {
         default:
-          "bg-brand text-white shadow-[0_10px_30px_-10px_rgba(145,71,255,0.9)] hover:bg-[#a05fff] hover:shadow-[0_14px_38px_-8px_rgba(145,71,255,1)] hover:-translate-y-0.5",
+          "bg-brand text-white shadow-brand hover:bg-brand-mid hover:shadow-brand-hover hover:-translate-y-0.5",
         gradient:
-          "bg-gradient-to-r from-[#9147FF] via-[#a855f7] to-[#C084FC] text-white shadow-[0_10px_30px_-10px_rgba(145,71,255,0.95)] hover:shadow-[0_16px_42px_-8px_rgba(217,70,239,0.85)] hover:-translate-y-0.5",
+          "bg-gradient-to-r from-brand via-brand-mid to-brand-soft text-white shadow-brand hover:shadow-glow hover:-translate-y-0.5",
         outline:
           "border border-hairline bg-white/[0.03] text-paper backdrop-blur-md hover:border-white/25 hover:bg-white/[0.07]",
         ghost: "text-muted hover:bg-white/[0.06] hover:text-paper",

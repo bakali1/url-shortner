@@ -7,11 +7,43 @@
   --color-ink: #0c0b1e;
   --color-surface: #17112d;
   --color-brand: #9147ff;
+  --color-brand-deep: #6d28d9;
+  --color-brand-mid: #a855f7;
   --color-brand-soft: #c084fc;
   --color-glow: #d946ef;
   --color-paper: #ffffff;
   --color-muted: #b8b4c7;
   --color-hairline: rgba(255, 255, 255, 0.12);
+
+  --color-workspace-ink: #211232;
+  --color-workspace-muted: #5b4779;
+  --color-workspace-secondary: #6e5a8c;
+  --color-workspace-placeholder: #8a76ad;
+  --color-workspace-soft: #efe6fd;
+  --color-workspace-line: rgb(192 156 238 / 45%);
+  --color-workspace-start: #f8f2ff;
+  --color-workspace-mid: #e9dcfa;
+  --color-workspace-end: #c8afea;
+  --color-sidebar: #262354;
+  --color-sidebar-mid: #1d1b45;
+  --color-sidebar-end: #171233;
+
+  --color-admin-panel: #201e37;
+  --color-admin-panel-end: #171629;
+  --color-admin-label: #d3d0e5;
+  --color-admin-muted: #b9b6d0;
+
+  --radius-panel: 1.375rem;
+  --radius-workspace: 1rem;
+  --shadow-glass: 0 30px 70px -30px rgb(20 8 52 / 72%);
+  --shadow-profile: 0 28px 70px -28px rgb(17 8 46 / 78%);
+  --shadow-dialog: 0 30px 90px -25px rgb(18 7 48 / 76%);
+  --shadow-workspace: 0 20px 50px -20px rgb(124 58 237 / 38%),
+    inset 0 1px 0 rgb(255 255 255 / 75%);
+  --shadow-admin: 0 12px 32px -20px rgb(17 8 46 / 78%);
+  --shadow-brand: 0 10px 30px -10px rgb(145 71 255 / 90%);
+  --shadow-brand-hover: 0 14px 38px -8px var(--color-brand);
+  --shadow-glow: 0 16px 42px -8px rgb(217 70 239 / 85%);
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system,
     "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -61,6 +93,62 @@
 }
 
 @layer components {
+  .page-shell {
+    @apply mx-auto w-full max-w-7xl px-5 sm:px-8;
+  }
+
+  .workspace-card {
+    @apply rounded-workspace border border-white/60 bg-linear-to-br from-workspace-start/92 via-workspace-mid/90 to-workspace-end/85 text-workspace-ink shadow-workspace backdrop-blur-xl backdrop-saturate-150;
+  }
+
+  .row-highlight {
+    @apply rounded-workspace border border-workspace-line bg-white/55 px-2 backdrop-blur-sm transition-colors;
+    @apply hover:border-brand/30 hover:bg-white/75 focus-within:border-brand/30 focus-within:bg-white/75;
+
+    &[aria-pressed="true"],
+    &[data-selected="true"] {
+      @apply border-brand/40 bg-brand/[0.06] inset-ring inset-ring-brand/25;
+    }
+  }
+
+  .hero-seam {
+    background: linear-gradient(
+      transparent,
+      --alpha(var(--color-ink) / 4%) 15%,
+      --alpha(var(--color-ink) / 16%) 30%,
+      --alpha(var(--color-ink) / 50%) 50%,
+      --alpha(var(--color-ink) / 84%) 70%,
+      --alpha(var(--color-ink) / 96%) 85%,
+      var(--color-ink)
+    );
+  }
+
+  .dashboard-scrim {
+    background: linear-gradient(
+      --alpha(var(--color-ink) / 78%),
+      --alpha(var(--color-ink) / 65%) 15%,
+      --alpha(var(--color-ink) / 49%) 30%,
+      --alpha(var(--color-ink) / 45%) 50%,
+      --alpha(var(--color-ink) / 50%) 70%,
+      --alpha(var(--color-ink) / 68%) 85%,
+      --alpha(var(--color-ink) / 84%)
+    );
+  }
+
+  .admin-backdrop {
+    background-image:
+      linear-gradient(
+        --alpha(var(--color-ink) / 60%),
+        --alpha(var(--color-ink) / 59%) 15%,
+        --alpha(var(--color-ink) / 57%) 30%,
+        --alpha(var(--color-ink) / 50%) 50%,
+        --alpha(var(--color-ink) / 43%) 70%,
+        --alpha(var(--color-ink) / 41%) 85%,
+        --alpha(var(--color-ink) / 40%)
+      ),
+      url("/images/dashboard-bg.jpg");
+  }
+
   /* Translucent dark panel with a hairline purple edge. */
   .glass {
     background: linear-gradient(
@@ -73,7 +161,7 @@
     -webkit-backdrop-filter: blur(20px) saturate(150%);
     border: 1px solid rgba(255, 255, 255, 0.12);
     box-shadow:
-      0 30px 70px -30px rgba(0, 0, 0, 0.9),
+      var(--shadow-glass),
       inset 0 1px 0 rgba(255, 255, 255, 0.09);
   }
 
@@ -82,7 +170,7 @@
     box-shadow:
       0 0 0 1px rgba(145, 71, 255, 0.35),
       0 0 34px -8px rgba(145, 71, 255, 0.55),
-      0 30px 70px -30px rgba(0, 0, 0, 0.9),
+      var(--shadow-glass),
       inset 0 1px 0 rgba(255, 255, 255, 0.1);
   }
 
@@ -118,6 +206,15 @@
     transform-box: fill-box;
     transform-origin: bottom;
     animation: bar-grow 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+/* Keep these overrides in the same layer as the dark Input defaults. */
+@layer utilities {
+  .workspace-field {
+    @apply min-w-0 rounded-xl border border-workspace-line bg-white/70 text-sm text-workspace-ink placeholder:text-workspace-placeholder;
+    @apply hover:border-brand-mid/50 focus:border-brand/60 focus:bg-white/90 focus:ring-brand/25;
+    @apply aria-invalid:border-rose-400 aria-invalid:focus:ring-rose-200;
   }
 }
 

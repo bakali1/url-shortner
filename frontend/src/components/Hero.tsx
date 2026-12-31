@@ -66,7 +66,7 @@ export default function Hero() {
           }}
         />
         {/* Seam into the next section */}
-        <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-b from-transparent to-ink" />
+        <div className="absolute inset-x-0 bottom-0 h-40 hero-seam" />
       </div>
 
       {/* ------------------------------------------------ content ---------- */}
@@ -74,7 +74,7 @@ export default function Hero() {
         variants={container}
         initial="hidden"
         animate="show"
-        className="mx-auto grid w-full max-w-7xl items-center gap-12 px-5 pb-20 pt-32 sm:px-8 sm:pt-36 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-8 lg:pb-28 lg:pt-40"
+        className="page-shell grid items-center gap-12 pb-20 pt-32 sm:pt-36 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-8 lg:pb-28 lg:pt-40"
       >
         {/* Left: copy + shortener */}
         <div className="relative z-10 max-w-[640px]">

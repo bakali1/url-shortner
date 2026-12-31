@@ -19,9 +19,9 @@ import { Failure } from "@/components/Workspace";
 
 type Metrics = Awaited<ReturnType<typeof getMetrics>>;
 const panel =
-  "rounded-[22px] border border-white/10 bg-gradient-to-br from-[#201e37] to-[#171629] shadow-[0_12px_32px_-20px_#060510]";
+  "rounded-panel border border-hairline bg-gradient-to-br from-admin-panel to-admin-panel-end shadow-admin";
 const shortcut =
-  "inline-flex items-center gap-1.5 text-[13px] font-medium text-violet-300 transition-colors hover:text-white";
+  "inline-flex items-center gap-1.5 text-[13px] font-medium text-violet-300 transition-colors hover:text-white focus-visible:text-white";
 const number = (value: number) => value.toLocaleString();
 
 async function loadMetrics() {
@@ -100,7 +100,7 @@ function Summary({ metrics }: { metrics: Metrics }) {
         const featured = key === "openReports";
         const style = `relative isolate flex min-w-0 flex-col overflow-hidden p-4 sm:p-5 ${
           featured
-            ? "rounded-[22px] border border-violet-300/30 bg-gradient-to-br from-[#8850f2] via-[#7136db] to-[#4f24b3] shadow-[0_14px_45px_-26px_#8240fc]"
+            ? "rounded-panel border border-violet-300/30 bg-gradient-to-br from-[#8850f2] via-[#7136db] to-[#4f24b3] shadow-[0_14px_45px_-26px_#8240fc]"
             : panel
         }`;
         const content = (
@@ -112,7 +112,7 @@ function Summary({ metrics }: { metrics: Metrics }) {
               />
             )}
             <span
-              className={`flex items-center gap-2 text-xs font-medium sm:gap-3 sm:text-sm ${featured ? "text-white" : "text-[#d3d0e5]"}`}
+              className={`flex items-center gap-2 text-xs font-medium sm:gap-3 sm:text-sm ${featured ? "text-white" : "text-admin-label"}`}
             >
               <span
                 className={`grid size-8 shrink-0 place-items-center rounded-xl sm:size-9 ${color}`}
@@ -131,7 +131,7 @@ function Summary({ metrics }: { metrics: Metrics }) {
               {number(metrics[key])}
             </strong>
             <span
-              className={`mt-1 flex items-center gap-1 text-xs text-balance sm:text-[13px] ${featured ? "font-medium" : "text-[#b9b6d0]"}`}
+              className={`mt-1 flex items-center gap-1 text-xs text-balance sm:text-[13px] ${featured ? "font-medium" : "text-admin-muted"}`}
             >
               {detail}
               {featured && <ArrowRight aria-hidden="true" className="size-3.5" />}
@@ -142,7 +142,7 @@ function Summary({ metrics }: { metrics: Metrics }) {
           <Link
             key={key}
             href={href}
-            className={`${style} group transition hover:-translate-y-0.5 hover:border-violet-300/50`}
+            className={`${style} group transition hover:-translate-y-0.5 hover:border-violet-300/50 focus-visible:border-violet-300/50`}
           >
             {content}
           </Link>
@@ -168,7 +168,7 @@ function LinkStatus({ metrics }: { metrics: Metrics }) {
   ];
   const percent = (count: number) => (metrics.totalLinks ? (100 * count) / metrics.totalLinks : 0);
   return (
-    <section className={`${panel} flex flex-col p-5 sm:p-6`}>
+    <section className={`${panel} flex flex-col p-4 sm:p-5`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold tracking-tight">Link status</h2>
         <Link className={shortcut} href="/admin/links">
@@ -184,7 +184,7 @@ function LinkStatus({ metrics }: { metrics: Metrics }) {
             fill="none"
             strokeWidth="12"
           >
-            <circle cx="60" cy="60" r="52" stroke="#302d49" />
+            <circle cx="60" cy="60" r="52" stroke="var(--color-hairline)" />
             {groups.map(({ count, color, label }, i) => {
               if (!count) return null;
               const start = percent(groups.slice(0, i).reduce((sum, item) => sum + item.count, 0));
@@ -208,7 +208,7 @@ function LinkStatus({ metrics }: { metrics: Metrics }) {
             <p className="text-3xl font-semibold tracking-tight tabular-nums">
               {metrics.totalLinks ? `${+percent(active).toFixed(1)}%` : "—"}
             </p>
-            <p className="mt-1 text-[13px] text-[#b9b6d0]">
+            <p className="mt-1 text-[13px] text-admin-muted">
               {metrics.totalLinks ? "Active" : "No links yet"}
             </p>
           </div>
@@ -216,7 +216,7 @@ function LinkStatus({ metrics }: { metrics: Metrics }) {
         <dl className="w-full min-w-0 flex-1 divide-y divide-white/[0.07]">
           {groups.map(({ label, count, color }) => (
             <div className="flex items-center justify-between gap-3 py-3 text-sm" key={label}>
-              <dt className="flex items-center gap-2.5 text-[#d0cde2]">
+              <dt className="flex items-center gap-2.5 text-admin-label">
                 <span className="size-2.5 rounded-full" style={{ backgroundColor: color }} />
                 {label}
               </dt>
@@ -248,7 +248,7 @@ function ActivityRow({ event }: { event: AdminRows["audit"] }) {
       </span>
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium first-letter:uppercase">{title}</p>
-        <p className="mt-0.5 text-xs text-[#aba8c3] first-letter:uppercase">
+        <p className="mt-0.5 text-xs text-admin-muted first-letter:uppercase">
           {target}
           {event.targetId !== null && ` #${event.targetId}`}
         </p>
@@ -256,7 +256,7 @@ function ActivityRow({ event }: { event: AdminRows["audit"] }) {
       <time
         dateTime={event.occurredAt}
         title={date.toLocaleString()}
-        className="text-right text-xs text-[#b9b6d0] tabular-nums"
+        className="text-right text-xs text-admin-muted tabular-nums"
       >
         {date.toLocaleDateString(undefined, { month: "short", day: "numeric" })}
         <span className="mt-0.5 block">
@@ -281,7 +281,7 @@ export default function Overview() {
           </h1>
           <p
             role="status"
-            className="mt-2 flex items-center gap-1.5 text-xs text-[#b9b6d0] sm:text-[13px]"
+            className="mt-2 flex items-center gap-1.5 text-xs text-admin-muted sm:text-[13px]"
           >
             <Clock3 className="size-3.5" aria-hidden="true" />
             {stats.data
@@ -292,7 +292,7 @@ export default function Overview() {
           </p>
         </div>
         <button
-          className="flex cursor-pointer items-center gap-2 rounded-xl border border-white/15 bg-[#292442]/80 p-3 text-sm font-medium backdrop-blur-md transition hover:bg-[#393056] disabled:cursor-wait sm:px-4"
+          className="flex cursor-pointer items-center gap-2 rounded-xl border border-white/15 bg-admin-panel/80 p-3 text-sm font-medium backdrop-blur-md transition-colors hover:bg-white/10 focus-visible:bg-white/10 disabled:cursor-wait sm:px-4"
           disabled={busy}
           aria-label="Refresh overview"
           onClick={() => {
@@ -321,7 +321,7 @@ export default function Overview() {
         ) : (
           stats.loading && <div className={`${panel} min-h-72 animate-pulse`} />
         )}
-        <section className={`${panel} flex flex-col p-5 sm:p-6`}>
+        <section className={`${panel} flex flex-col p-4 sm:p-5`}>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg font-semibold tracking-tight">Recent activity</h2>
             <Link href="/admin/audit" className={shortcut}>
@@ -331,7 +331,7 @@ export default function Overview() {
           {activity.error ? (
             <Failure error={activity.error} retry={activity.reload} />
           ) : !activity.data ? (
-            <p role="status" className="py-5 text-sm text-muted">
+            <p role="status" className="py-5 text-sm text-admin-muted">
               Loading activity…
             </p>
           ) : activity.data.items.length ? (
@@ -341,7 +341,7 @@ export default function Overview() {
               ))}
             </ul>
           ) : (
-            <p className="m-auto py-12 text-sm text-muted">No activity recorded yet.</p>
+            <p className="m-auto py-12 text-sm text-admin-muted">No activity recorded yet.</p>
           )}
         </section>
       </div>

@@ -76,10 +76,8 @@ export default function ClickChart({
   tone = "dark",
 }: ClickChartProps) {
   const light = tone === "light";
-  const gridStroke = light ? "rgba(23,17,45,0.10)" : "rgba(255,255,255,0.09)";
-  const labelFill = light ? "rgba(91,84,118,0.85)" : "rgba(184,180,199,0.75)";
-  const labelFillAxis = light ? "rgba(91,84,118,0.8)" : "rgba(184,180,199,0.7)";
-  const emptyBar = light ? "rgba(23,17,45,0.10)" : "rgba(255,255,255,0.10)";
+  const gridStroke = light ? "var(--color-workspace-ink)" : "var(--color-paper)";
+  const labelFill = light ? "var(--color-workspace-muted)" : "var(--color-muted)";
   const clicks = series.map((point) => point.clicks);
   /* `peak` is the real maximum (used for the caption); `axis` is the scaled
      ceiling the bars are drawn against. */
@@ -93,7 +91,7 @@ export default function ClickChart({
       : `${total} click${total === 1 ? "" : "s"} across ${series.length} days, peak ${peak}`;
 
   if (compact)
-    return <Sparkline series={series} max={axis.max} label={summary} tone={tone} />;
+    return <Sparkline series={series} max={axis.max} label={summary} gridStroke={gridStroke} />;
 
   const plotX = FRAME.left;
   const plotY = FRAME.top;
@@ -137,6 +135,7 @@ export default function ClickChart({
                   y1={y}
                   y2={y}
                   stroke={gridStroke}
+                  strokeOpacity={light ? 0.1 : 0.09}
                   strokeDasharray={tick === 0 ? undefined : "3 5"}
                 />
                 <text
@@ -145,6 +144,7 @@ export default function ClickChart({
                   textAnchor="end"
                   dominantBaseline="middle"
                   fill={labelFill}
+                  fillOpacity={light ? 0.85 : 0.75}
                   fontSize="11"
                 >
                   {tick}
@@ -165,7 +165,8 @@ export default function ClickChart({
                   width={barWidth}
                   height={height}
                   rx={Math.min(2, barWidth / 2)}
-                  fill={point.clicks > 0 ? "url(#clickBar)" : emptyBar}
+                  fill={point.clicks > 0 ? "url(#clickBar)" : gridStroke}
+                  fillOpacity={point.clicks > 0 ? 1 : 0.1}
                   style={{ animationDelay: `${Math.min(index * 6, 420)}ms` }}
                 >
                   <title>{`${dayLabel(point.day)} — ${point.clicks} clicks${point.uniqueClicks === undefined ? "" : `, ${point.uniqueClicks} unique`}`}</title>
@@ -184,7 +185,8 @@ export default function ClickChart({
                   x={plotX + index * slot + slot / 2}
                   y={baseline + 18}
                   textAnchor="middle"
-                  fill={labelFillAxis}
+                  fill={labelFill}
+                  fillOpacity={light ? 0.8 : 0.7}
                   fontSize="11"
                 >
                   {dayLabel(series[index].day)}
@@ -195,7 +197,7 @@ export default function ClickChart({
           <defs>
             <linearGradient id="clickBar" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#E879F9" />
-              <stop offset="55%" stopColor="#A855F7" />
+              <stop offset="55%" stopColor="var(--color-brand-mid)" />
               <stop offset="100%" stopColor="#7C3AED" />
             </linearGradient>
           </defs>
@@ -204,7 +206,7 @@ export default function ClickChart({
         {/* Empty windows say so over the real, flat baseline. */}
         {total === 0 && count > 0 && (
           <p
-            className={`absolute inset-0 grid place-items-center text-center text-[13px] ${light ? "text-ink/50" : "text-muted"}`}
+            className={`absolute inset-0 grid place-items-center text-center text-[13px] ${light ? "text-workspace-muted" : "text-muted"}`}
           >
             No clicks in the last {days} days
           </p>
@@ -221,19 +223,19 @@ function Sparkline({
   series,
   max,
   label,
-  tone = "dark",
+  gridStroke,
 }: {
   series: ClickChartProps["series"];
   max: number;
   label: string;
-  tone?: "dark" | "light";
+  gridStroke: string;
 }) {
-  const light = tone === "light";
   if (series.length === 0) {
     return (
       <span
         aria-hidden="true"
-        className="block h-[30px] w-32 rounded-md border border-dashed border-hairline"
+        className="block h-[30px] w-32 rounded-md border border-dashed"
+        style={{ borderColor: gridStroke, opacity: 0.16 }}
       />
     );
   }
@@ -257,7 +259,8 @@ function Sparkline({
         x2={SPARK.width}
         y1={baseline}
         y2={baseline}
-        stroke={light ? "rgba(23,17,45,0.16)" : "rgba(255,255,255,0.16)"}
+        stroke={gridStroke}
+        strokeOpacity={0.16}
         strokeWidth="1"
       />
       {series.map((point, index) => {
@@ -272,9 +275,8 @@ function Sparkline({
             y={baseline - height}
             width={barWidth}
             height={height}
-            fill={
-              point.clicks > 0 ? "#A855F7" : light ? "rgba(23,17,45,0.10)" : "rgba(255,255,255,0.10)"
-            }
+            fill={point.clicks > 0 ? "var(--color-brand-mid)" : gridStroke}
+            fillOpacity={point.clicks > 0 ? 1 : 0.1}
           >
             <title>{`${dayLabel(point.day)} — ${point.clicks} clicks`}</title>
           </rect>
