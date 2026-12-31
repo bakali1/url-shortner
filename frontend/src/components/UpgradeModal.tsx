@@ -19,12 +19,12 @@ export default function UpgradeModal() {
         if (!open && !busy) closeUpgrade();
       }}
     >
-      <DialogContent className="max-w-xl border-white/60 bg-gradient-to-br from-[#F8F2FF] via-[#E9DCFA] to-[#C8AFEA] p-6 text-[#211232] shadow-[0_30px_80px_-20px_rgba(88,28,135,0.55)] sm:p-8 [&>button]:text-[#66507f]">
+      <DialogContent className="max-w-xl border-white/60 bg-gradient-to-br from-workspace-start via-workspace-mid to-workspace-end p-6 text-workspace-ink shadow-workspace sm:p-8 [&>button]:text-workspace-muted">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-[#211232]">
+          <DialogTitle className="flex items-center gap-2 text-workspace-ink">
             <Sparkles className="text-brand" /> Choose your tier
           </DialogTitle>
-          <DialogDescription className="text-[#5b4779]">
+          <DialogDescription className="text-workspace-muted">
             Compare features and complete your upgrade securely with PayPal.
           </DialogDescription>
         </DialogHeader>
@@ -62,7 +62,7 @@ function Plans({ busy, setBusy }: { busy: boolean; setBusy: (value: boolean) => 
         {catalogue.data.plans.map((offer) => (
           <div
             key={offer.plan}
-            className={`flex flex-col rounded-2xl border p-5 ${offer.plan === "FREE" ? "border-purple-300/40 bg-white/55" : "border-brand/50 bg-gradient-to-b from-brand/20 to-glow/10"}`}
+            className={`flex flex-col rounded-workspace border p-4 sm:p-5 ${offer.plan === "FREE" ? "border-workspace-line bg-white/55" : "border-brand/50 bg-gradient-to-b from-brand/20 to-glow/10"}`}
           >
             <h3 className="text-sm font-semibold">
               {offer.plan} {plan?.plan === offer.plan && "· Current plan"}

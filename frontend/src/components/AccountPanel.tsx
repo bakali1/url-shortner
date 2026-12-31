@@ -30,12 +30,7 @@ import { Label } from "@/components/ui/label";
 import { VerificationCodeInput } from "@/components/ui/verification-code-input";
 import { cn } from "@/lib/utils";
 
-/* Pearl-lavender glass styling, shared with the dashboard cards. */
-const LIGHT_CARD =
-  "rounded-2xl border border-white/60 bg-gradient-to-br from-[#F8F2FF]/92 via-[#E9DCFA]/90 to-[#C8AFEA]/85 text-[#211232] shadow-[0_20px_50px_-20px_rgba(124,58,237,0.38),inset_0_1px_0_rgba(255,255,255,0.75)] backdrop-blur-xl backdrop-saturate-150 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_26px_60px_-18px_rgba(168,85,247,0.55),inset_0_1px_0_rgba(255,255,255,0.85)]";
-const LIGHT_LABEL = "text-[#211232]/80";
-const LIGHT_INPUT =
-  "border-purple-300/40 bg-white/70 text-[#211232] placeholder:text-[#8a76ad] hover:border-purple-400/50 focus:border-brand/60 focus:bg-white/90 focus:ring-brand/25";
+const LIGHT_LABEL = "text-workspace-ink/80";
 const ERROR_BOX =
   "rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-[13px] leading-relaxed text-rose-700";
 const NOTICE_BOX =
@@ -72,20 +67,20 @@ export default function AccountPanel({ user }: { user: UserProfile }) {
 
       <div className="mt-4 grid items-start gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
         {/* -------------------------------------------------- profile intro */}
-        <div className={cn(LIGHT_CARD, "overflow-hidden")}>
+        <div className="workspace-card overflow-hidden">
           <div
             aria-hidden="true"
-            className="h-20 bg-gradient-to-r from-[#9147ff] via-[#a855f7] to-[#d946ef]"
+            className="h-20 bg-gradient-to-r from-brand via-brand-mid to-glow"
           />
-          <div className="px-4 pb-4">
+          <div className="px-4 pb-4 sm:px-5 sm:pb-5">
             <span className="-mt-8 grid size-16 place-items-center rounded-full bg-gradient-to-br from-brand-soft to-glow text-xl font-bold text-white ring-4 ring-white/80">
               {initialsOf(user)}
             </span>
 
-            <p className="mt-2.5 text-[17px] font-semibold tracking-tight text-[#211232]">
+            <p className="mt-2.5 wrap-anywhere text-[17px] font-semibold tracking-tight text-workspace-ink">
               {displayName}
             </p>
-            <p className="break-all text-[13px] text-[#6e5a8c]">{user.email}</p>
+            <p className="break-all text-[13px] text-workspace-secondary">{user.email}</p>
 
             <div className="mt-2.5 flex flex-wrap gap-1.5">
               <span
@@ -93,7 +88,7 @@ export default function AccountPanel({ user }: { user: UserProfile }) {
                   "rounded-full border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide",
                   user.planTier === "PAID"
                     ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                    : "border-purple-300/50 bg-white/60 text-[#6e5a8c]",
+                    : "border-workspace-line bg-white/60 text-workspace-secondary",
                 )}
               >
                 {user.planTier} plan
@@ -110,7 +105,7 @@ export default function AccountPanel({ user }: { user: UserProfile }) {
               )}
             </div>
 
-            <dl className="mt-3 border-t border-purple-300/40">
+            <dl className="mt-3 border-t border-workspace-line">
               <DetailRow label="Display name" value={user.displayName?.trim() || "Not set"} />
               <DetailRow label="Email" value={user.email} />
               {user.pendingEmail && (
@@ -125,13 +120,13 @@ export default function AccountPanel({ user }: { user: UserProfile }) {
         </div>
 
         {/* --------------------------------------------------- settings card */}
-        <div className={cn(LIGHT_CARD, "p-4 hover:translate-y-0 sm:p-5")}>
+        <div className="workspace-card p-4 sm:p-5">
           <ProfileForm
             key={`${user.email}|${user.displayName ?? ""}|${user.pendingEmail ?? ""}`}
             user={user}
           />
 
-          <hr className="my-6 border-purple-300/40" />
+          <hr className="my-6 border-workspace-line" />
 
           <PasswordForm />
         </div>
@@ -144,7 +139,7 @@ function Subscription() {
   const { plan, openUpgrade } = useAuth();
   const { data, error, reload } = useResource(getUsage);
   return (
-    <section className="mt-4 border-t border-purple-300/40 pt-4 text-sm">
+    <section className="mt-4 border-t border-workspace-line pt-4 text-sm">
       <h3 className="font-semibold">Subscription &amp; usage</h3>
       {plan && <dl>
         <DetailRow label="Plan" value={`${plan.plan}${plan.active ? " · Active" : ""}`} />
@@ -165,9 +160,9 @@ function Subscription() {
 
 function DetailRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 border-b border-purple-200/50 py-2 last:border-b-0">
-      <dt className="shrink-0 text-[12px] font-medium text-[#7a6896]">{label}</dt>
-      <dd className="min-w-0 truncate text-right text-[13px] font-medium text-[#211232]" title={value}>
+    <div className="flex items-baseline justify-between gap-4 border-b border-workspace-line py-2 last:border-b-0">
+      <dt className="shrink-0 text-[12px] font-medium text-workspace-secondary">{label}</dt>
+      <dd className="min-w-0 truncate text-right text-[13px] font-medium text-workspace-ink" title={value}>
         {value}
       </dd>
     </div>
@@ -258,11 +253,11 @@ function ProfileForm({ user }: { user: UserProfile }) {
 
   return (
     <form onSubmit={handleSubmit} noValidate>
-      <h3 className="flex items-center gap-2 text-[15px] font-semibold text-[#211232]">
+      <h3 className="flex items-center gap-2 text-[15px] font-semibold text-workspace-ink">
         <UserRound className="size-4 text-brand" aria-hidden="true" />
         Personal information
       </h3>
-      <p className="mt-1 text-[13px] text-[#6e5a8c]">
+      <p className="mt-1 text-[13px] text-workspace-secondary">
         Update your name or email — saving a new email sends a confirmation code.
       </p>
 
@@ -270,7 +265,7 @@ function ProfileForm({ user }: { user: UserProfile }) {
         <div className="grid gap-1.5">
           <Label htmlFor="profile-name" className={LIGHT_LABEL}>
             Display name{" "}
-            <span className="font-normal text-[#7a6896]">(optional)</span>
+            <span className="font-normal text-workspace-secondary">(optional)</span>
           </Label>
           <Input
             id="profile-name"
@@ -282,7 +277,7 @@ function ProfileForm({ user }: { user: UserProfile }) {
               setDisplayName(event.target.value);
               setNotice(null);
             }}
-            className={LIGHT_INPUT}
+            className="workspace-field"
           />
         </div>
 
@@ -302,18 +297,18 @@ function ProfileForm({ user }: { user: UserProfile }) {
               setNotice(null);
             }}
             required
-            className={LIGHT_INPUT}
+            className="workspace-field"
           />
         </div>
       </div>
 
       {pendingEmail && (
-        <div className="mt-4 rounded-2xl border border-purple-300/50 bg-white/50 p-4 backdrop-blur-sm">
+        <div className="mt-4 rounded-workspace border border-workspace-line bg-white/50 p-4 sm:p-5 backdrop-blur-sm">
           <div className="flex flex-wrap items-baseline justify-between gap-3">
-            <Label htmlFor="profile-code" className={LIGHT_LABEL}>
+            <Label htmlFor="profile-code" className={cn(LIGHT_LABEL, "min-w-0 wrap-anywhere")}>
               Code sent to {pendingEmail}
             </Label>
-            <span className="shrink-0 text-[12px] text-[#7a6896]">
+            <span className="shrink-0 text-[12px] text-workspace-secondary">
               You can paste the whole code
             </span>
           </div>
@@ -356,7 +351,7 @@ function ProfileForm({ user }: { user: UserProfile }) {
         </p>
       )}
 
-      <div className="mt-4 flex items-center gap-3">
+      <div className="mt-4 flex flex-wrap items-center gap-3">
         <Button
           type="submit"
           variant="gradient"
@@ -367,7 +362,7 @@ function ProfileForm({ user }: { user: UserProfile }) {
           Save changes
         </Button>
         {!dirty && !pendingEmail && (
-          <span className="text-[12px] text-[#7a6896]">Nothing to save yet</span>
+          <span className="text-[12px] text-workspace-secondary">Nothing to save yet</span>
         )}
       </div>
     </form>
@@ -421,11 +416,11 @@ function PasswordForm() {
 
   return (
     <form onSubmit={handleSubmit} noValidate>
-      <h3 className="flex items-center gap-2 text-[15px] font-semibold text-[#211232]">
+      <h3 className="flex items-center gap-2 text-[15px] font-semibold text-workspace-ink">
         <ShieldCheck className="size-4 text-brand" aria-hidden="true" />
         Security
       </h3>
-      <p className="mt-1 text-[13px] text-[#6e5a8c]">
+      <p className="mt-1 text-[13px] text-workspace-secondary">
         Change your password to keep your account secure.
       </p>
 
@@ -445,16 +440,16 @@ function PasswordForm() {
               setSaved(false);
             }}
             required
-            className={LIGHT_INPUT}
+            className="workspace-field"
           />
         </div>
 
         <div className="grid gap-1.5">
-          <div className="flex items-baseline justify-between gap-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-3">
             <Label htmlFor="password-new" className={LIGHT_LABEL}>
               New password
             </Label>
-            <span className="text-[12px] text-[#7a6896]">8–72 characters</span>
+            <span className="text-[12px] text-workspace-secondary">8–72 characters</span>
           </div>
           <Input
             id="password-new"
@@ -469,7 +464,7 @@ function PasswordForm() {
               setSaved(false);
             }}
             required
-            className={LIGHT_INPUT}
+            className="workspace-field"
           />
         </div>
 
@@ -490,7 +485,7 @@ function PasswordForm() {
               setSaved(false);
             }}
             required
-            className={LIGHT_INPUT}
+            className="workspace-field"
           />
         </div>
       </div>
@@ -511,13 +506,13 @@ function PasswordForm() {
         </p>
       )}
 
-      <div className="mt-5 flex items-center gap-3">
+      <div className="mt-5 flex flex-wrap items-center gap-3">
         <Button type="submit" variant="default" disabled={!ready}>
           {submitting && <Loader2 className="size-4 animate-spin" />}
           <Lock className="size-4" aria-hidden="true" />
           Change password
         </Button>
-        <span className="inline-flex items-center gap-1.5 text-[12px] text-[#7a6896]">
+        <span className="inline-flex items-center gap-1.5 text-[12px] text-workspace-secondary">
           <KeyRound className="size-3.5" aria-hidden="true" />
           Use a unique password
         </span>

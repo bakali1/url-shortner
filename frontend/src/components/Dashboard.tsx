@@ -1,7 +1,7 @@
 "use client";
 
 import MyLinks, { LinkActions } from "./MyLinks";
-import { Failure, field } from "./Workspace";
+import { Failure } from "./Workspace";
 import { useResource } from "@/lib/useResource";
 import LinkOptions, { readOptions } from "./LinkOptions";
 import * as React from "react";
@@ -27,6 +27,7 @@ import {
   MousePointerClick,
   Plus,
   Search,
+  ShieldCheck,
   Sparkles,
   TrendingUp,
   UserRound,
@@ -61,13 +62,8 @@ import QrCodeDialog from "@/components/QrCodeDialog";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-/* Light-card tokens: the dashboard paints white cards over the purple
-   waves artwork, echoing the reference layout. */
-const LIGHT_CARD =
-  "rounded-2xl border border-white/60 bg-gradient-to-br from-[#F8F2FF]/92 via-[#E9DCFA]/90 to-[#C8AFEA]/85 text-[#211232] shadow-[0_20px_50px_-20px_rgba(124,58,237,0.38),inset_0_1px_0_rgba(255,255,255,0.75)] backdrop-blur-xl backdrop-saturate-150 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_26px_60px_-18px_rgba(168,85,247,0.55),inset_0_1px_0_rgba(255,255,255,0.85)]";
-const LIGHT_INPUT =
-  "border-purple-300/40 bg-white/70 text-[#211232] placeholder:text-[#8a76ad] hover:border-purple-400/50 focus:border-brand/60 focus:bg-white/90 focus:ring-brand/25";
-const SOFT_TEXT = "text-[#5b4779]";
+const LIGHT_CARD = "workspace-card p-4 sm:p-5";
+const SOFT_TEXT = "text-workspace-muted";
 
 type View = "links" | "overview" | "analytics" | "account";
 
@@ -95,11 +91,10 @@ export default function Dashboard() {
           sizes="100vw"
           className="object-cover object-center"
         />
-        <div className="absolute inset-0 bg-[#0c0b1e]/45" />
-        <div className="absolute inset-0 bg-gradient-to-b from-[#0c0b1e]/60 via-transparent to-[#0c0b1e]/70" />
+        <div className="dashboard-scrim absolute inset-0" />
       </div>
 
-      <div className="relative z-10 mx-auto w-full max-w-[1220px] scroll-mt-24 px-4 pb-12 pt-28 sm:px-6">
+      <div className="page-shell relative z-10 scroll-mt-24 pb-12 pt-28">
         <h1 id="dashboard-heading" className="sr-only">
           Your dashboard
         </h1>
@@ -125,19 +120,19 @@ export default function Dashboard() {
 function LoadingWall() {
   return (
     <div className="space-y-4" aria-busy="true" aria-label="Loading dashboard">
-      <div className="h-20 animate-pulse rounded-[18px] bg-purple-300/35 backdrop-blur-xl" />
+      <div className="h-20 animate-pulse rounded-workspace bg-workspace-end/35 backdrop-blur-xl" />
       <div className="grid gap-4 lg:grid-cols-[208px_minmax(0,1fr)]">
-        <div className="hidden h-96 animate-pulse rounded-[22px] bg-white/40 lg:block" />
+        <div className="hidden h-96 animate-pulse rounded-workspace bg-white/40 lg:block" />
         <div className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {[0, 1, 2, 3].map((card) => (
               <div
                 key={card}
-                className="h-24 animate-pulse rounded-[18px] bg-purple-300/35 backdrop-blur-xl"
+                className="h-24 animate-pulse rounded-workspace bg-workspace-end/35 backdrop-blur-xl"
               />
             ))}
           </div>
-          <div className="h-80 animate-pulse rounded-[18px] bg-purple-300/35 backdrop-blur-xl" />
+          <div className="h-80 animate-pulse rounded-workspace bg-workspace-end/35 backdrop-blur-xl" />
         </div>
       </div>
     </div>
@@ -146,7 +141,7 @@ function LoadingWall() {
 
 function SignInWall({ onSignIn }: { onSignIn: () => void }) {
   return (
-    <div className={`${LIGHT_CARD} mx-auto mt-6 max-w-xl p-10 text-center`}>
+    <div className={`${LIGHT_CARD} mx-auto mt-6 max-w-xl text-center`}>
       <span className="mx-auto grid size-11 place-items-center rounded-xl bg-brand/15 text-brand">
         <BarChart3 className="size-5" aria-hidden="true" />
       </span>
@@ -341,11 +336,11 @@ function DashboardBody({ user }: { user: UserProfile }) {
         />
 
         <MobileNav view={view} onNavigate={setView} />
-        {user.role === "ADMIN" && <Link href="/admin" className="block rounded-xl bg-[#262354] p-3 text-center text-sm text-white lg:hidden">Administration</Link>}
+        {user.role === "ADMIN" && <Link href="/admin" className="block rounded-xl bg-sidebar p-3 text-center text-sm text-white lg:hidden">Administration</Link>}
         {planError && <Failure error={planError} retry={reloadPlan} />}
         {account.error && <Failure error={account.error} retry={account.reload} />}
         {view === "links" && <MyLinks onChange={() => setNotice("")} onAnalytics={viewAnalytics} />}
-        {view === "overview" && notice && <p role="status" className={cn(LIGHT_CARD, "p-3 text-sm")}>{notice}</p>}
+        {view === "overview" && notice && <p role="status" className={cn(LIGHT_CARD, "text-sm")}>{notice}</p>}
         {view === "overview" && rowsError && (
           <Failure error={`Partial analytics: ${totals.covered} of ${links.length} links. Trends and ranking include available links only. ${rowsError}`} retry={analytics.reload} />
         )}
@@ -462,8 +457,8 @@ function DashboardBody({ user }: { user: UserProfile }) {
         {view === "analytics" && !account.error && (
           account.loading ? <LoadingWall /> : !selected ? <EmptyWorkspace /> : (
             <section id="link-analytics" className="scroll-mt-28 space-y-4">
-              <div className={cn(LIGHT_CARD, "flex flex-wrap items-center justify-between gap-3 p-4")}>
-                <select aria-label="Link for analytics" className={cn(field, "max-w-full flex-1")} value={selected.id}
+              <div className={cn(LIGHT_CARD, "flex flex-wrap items-center justify-between gap-3")}>
+                <select aria-label="Link for analytics" className="workspace-field max-w-full flex-1 px-3 py-2" value={selected.id}
                   onChange={(event) => setSelectedId(Number(event.target.value))}>
                   {links.map((link) => <option key={link.id} value={link.id}>{prettyShortUrl(link)}</option>)}
                 </select>
@@ -522,8 +517,8 @@ function Sidebar({
     : 0;
 
   return (
-    <aside className="hidden h-full rounded-2xl bg-gradient-to-b from-[#262354] via-[#1d1b45] to-[#171233] p-3.5 text-white shadow-[0_24px_55px_-20px_rgba(10,6,35,0.65)] lg:flex lg:flex-col">
-      <div className="flex items-center gap-2.5 px-1.5 pb-4">
+    <aside className="hidden h-full rounded-workspace bg-gradient-to-b from-sidebar via-sidebar-mid to-sidebar-end p-5 text-white shadow-[0_24px_55px_-20px_rgba(10,6,35,0.65)] lg:flex lg:flex-col">
+      <div className="flex items-center gap-2.5 pb-4">
         <span className="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-brand to-glow text-white shadow-[0_10px_24px_-8px_rgba(145,71,255,0.9)]">
           <Link2 className="size-4" aria-hidden="true" />
         </span>
@@ -533,7 +528,7 @@ function Sidebar({
         </span>
       </div>
 
-      <nav aria-label="Dashboard" className="space-y-1">
+      <nav aria-label="Dashboard" className="-mx-2 space-y-1">
         {NAV_ITEMS.map((item) => {
           const active = view === item.key;
           const Icon = item.icon;
@@ -544,10 +539,10 @@ function Sidebar({
               onClick={() => onNavigate(item.key)}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-[13px] font-medium transition-all",
+                "flex w-full items-center gap-3 rounded-xl border border-transparent px-2 py-2 text-left text-[13px] font-medium transition-colors",
                 active
-                  ? "bg-gradient-to-r from-brand to-[#a855f7] text-white shadow-[0_12px_28px_-10px_rgba(145,71,255,0.9)]"
-                  : "text-white/65 hover:bg-white/[0.06] hover:text-white",
+                  ? "bg-gradient-to-r from-brand to-brand-mid text-white inset-ring inset-ring-white/20 shadow-brand"
+                  : "text-white/65 hover:bg-white/[0.06] hover:text-white focus-visible:bg-white/[0.06] focus-visible:text-white",
               )}
             >
               <Icon className="size-4 shrink-0" />
@@ -555,7 +550,15 @@ function Sidebar({
             </button>
           );
         })}
-        {user.role === "ADMIN" && <Link href="/admin" className="block rounded-xl px-3 py-2 text-sm text-white/80 hover:bg-white/10">Administration ↗</Link>}
+        {user.role === "ADMIN" && (
+          <Link
+            href="/admin"
+            className="flex items-center gap-3 rounded-xl border border-transparent px-2 py-2 text-[13px] font-medium text-white/80 transition-colors hover:bg-white/10 hover:text-white focus-visible:bg-white/10 focus-visible:text-white"
+          >
+            <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
+            Administration ↗
+          </Link>
+        )}
       </nav>
 
       {summary && (
@@ -584,7 +587,7 @@ function Sidebar({
             <button
               type="button"
               onClick={onUpgrade}
-              className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-[#9147ff] to-[#d946ef] px-3 py-2 text-[12px] font-medium text-white shadow-[0_10px_22px_-8px_rgba(217,70,239,0.7)] transition-all hover:-translate-y-0.5 hover:opacity-90"
+              className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-brand to-glow px-3 py-2 text-[12px] font-medium text-white shadow-[0_10px_22px_-8px_rgba(217,70,239,0.7)] transition-all hover:-translate-y-0.5 hover:opacity-90"
             >
               <Sparkles className="size-3.5" aria-hidden="true" />
               Upgrade plan
@@ -593,7 +596,7 @@ function Sidebar({
         </div>
       )}
 
-      <div className="mt-auto flex items-center gap-2.5 border-t border-white/10 px-1.5 pt-4">
+      <div className="mt-auto flex items-center gap-2.5 border-t border-hairline pt-4">
         <span className="grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand-soft to-glow text-[12px] font-bold text-white">
           {initialsOf(user)}
         </span>
@@ -608,7 +611,7 @@ function Sidebar({
           onClick={onSignOut}
           aria-label="Sign out"
           title="Sign out"
-          className="grid size-8 shrink-0 place-items-center rounded-lg text-white/60 transition-colors hover:bg-white/10 hover:text-white"
+          className="grid size-8 shrink-0 place-items-center rounded-lg text-white/60 transition-colors hover:bg-white/10 hover:text-white focus-visible:bg-white/10 focus-visible:text-white"
         >
           <LogOut className="size-4" aria-hidden="true" />
         </button>
@@ -639,7 +642,7 @@ function MobileNav({
               "flex flex-1 items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-[13px] font-medium backdrop-blur-xl transition-all",
               active
                 ? "border-brand/60 bg-brand text-white shadow-[0_12px_28px_-10px_rgba(145,71,255,0.9)]"
-                : "border-white/15 bg-[#1d1b45] text-white/70 hover:text-white",
+                : "border-white/15 bg-sidebar-mid text-white/70 hover:text-white focus-visible:text-white",
             )}
           >
             <Icon className="size-4" aria-hidden="true" />
@@ -661,7 +664,7 @@ function WelcomeBar({
   onUpgrade: () => void;
 }) {
   return (
-    <header className={`${LIGHT_CARD} flex flex-wrap items-center gap-3 px-4 py-3`}>
+    <header className={`${LIGHT_CARD} flex flex-wrap items-center gap-3`}>
       <span className="grid size-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand-soft to-glow text-[13px] font-bold text-white shadow-[0_12px_26px_-10px_rgba(145,71,255,0.8)]">
         {initialsOf(user)}
       </span>
@@ -677,7 +680,7 @@ function WelcomeBar({
           "hidden rounded-full border px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide sm:inline-block",
           user.planTier === "PAID"
             ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-            : "border-ink/10 bg-ink/[0.04] text-[#5b4779]",
+            : "border-workspace-line bg-workspace-soft/70 text-workspace-muted",
         )}
       >
         {user.planTier} plan
@@ -687,7 +690,7 @@ function WelcomeBar({
         <Button
           variant="outline"
           onClick={onUpgrade}
-          className="hidden border-purple-300/60 bg-gradient-to-r from-[#9147ff]/20 to-[#d946ef]/20 text-[#6d28d9] shadow-[0_8px_20px_-10px_rgba(168,85,247,0.55)] backdrop-blur-sm transition-all hover:-translate-y-0.5 hover:bg-purple-100/40 hover:from-[#9147ff]/30 hover:to-[#d946ef]/30 hover:text-[#581c87] sm:inline-flex"
+          className="hidden border-workspace-line bg-gradient-to-r from-brand/20 to-glow/20 text-brand-deep shadow-[0_8px_20px_-10px_rgba(168,85,247,0.55)] backdrop-blur-sm transition-all hover:-translate-y-0.5 hover:bg-workspace-soft/40 hover:from-brand/30 hover:to-glow/30 hover:text-workspace-ink focus-visible:from-brand/30 focus-visible:to-glow/30 focus-visible:text-workspace-ink sm:inline-flex"
         >
           <Sparkles className="size-4 text-brand" aria-hidden="true" />
           Upgrade
@@ -738,7 +741,7 @@ function StatCards({
       label: "Active links",
       value: summary.activeLinks.toLocaleString(),
       icon: Link2,
-      tile: "bg-gradient-to-br from-[#9147ff] to-[#d946ef] text-white shadow-[0_10px_22px_-8px_rgba(217,70,239,0.7)]",
+      tile: "bg-gradient-to-br from-brand to-glow text-white shadow-[0_10px_22px_-8px_rgba(217,70,239,0.7)]",
       trend: true,
     },
     {
@@ -750,18 +753,18 @@ function StatCards({
   ];
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="grid grid-cols-2 gap-3">
+    <div className="flex flex-col gap-4">
+      <div className="grid grid-cols-2 gap-4">
       {stats.map((stat) => {
         const Icon = stat.icon;
         return (
-          <div key={stat.label} className={cn(LIGHT_CARD, "flex items-center gap-3 px-4 py-3.5")}>
+          <div key={stat.label} className={cn(LIGHT_CARD, "flex items-center gap-3")}>
             <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl", stat.tile)}>
               <Icon className="size-[18px]" aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <p className="text-[12px] text-[#66507f]">{stat.label}</p>
-              <p className="mt-0.5 flex items-center gap-1.5 text-[22px] font-bold leading-tight tracking-tight text-[#211232]">
+              <p className="text-[12px] text-workspace-muted">{stat.label}</p>
+              <p className="mt-0.5 flex items-center gap-1.5 text-[22px] font-bold leading-tight tracking-tight text-workspace-ink">
                 {stat.value}
                 {stat.trend && (
                   <TrendingUp className="size-4 text-emerald-500" aria-hidden="true" />
@@ -774,28 +777,28 @@ function StatCards({
       </div>
 
       {/* All-links trend fills the column under the info cards. */}
-      <div className={cn(LIGHT_CARD, "p-4")}>
+      <div className={LIGHT_CARD}>
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-[13px] font-semibold text-[#211232]">Clicks trend</p>
-            <p className="mt-0.5 text-[11px] text-[#66507f]">
+            <p className="text-[13px] font-semibold text-workspace-ink">Clicks trend</p>
+            <p className="mt-0.5 text-[11px] text-workspace-muted">
               {totals.covered === summary.totalLinks ? "All links" : "Available links"} · last {days} days
             </p>
           </div>
           <div className="flex shrink-0 items-start gap-4 text-right">
             <div>
-              <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-[#66507f]">
+              <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-workspace-muted">
                 Visits
               </p>
-              <p className="text-[17px] font-bold leading-tight text-[#211232]">
+              <p className="text-[17px] font-bold leading-tight text-workspace-ink">
                 {loading || !totals.covered ? "—" : totals.clicks.toLocaleString()}
               </p>
             </div>
             <div>
-              <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-[#66507f]">
+              <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-workspace-muted">
                 Links
               </p>
-              <p className="text-[17px] font-bold leading-tight text-[#211232]">
+              <p className="text-[17px] font-bold leading-tight text-workspace-ink">
                 {loading ? "—" : `${totals.covered}/${summary.totalLinks}`}
               </p>
             </div>
@@ -803,7 +806,7 @@ function StatCards({
         </div>
 
         {loading ? (
-          <div className="mt-3 h-[132px] animate-pulse rounded-xl bg-purple-300/25" />
+          <div className="mt-3 h-[132px] animate-pulse rounded-xl bg-workspace-end/25" />
         ) : (
           <div className="mt-3 [&_svg]:h-[132px] [&_svg]:w-full">
             <ClickChart series={series} days={days} tone="light" />
@@ -816,16 +819,16 @@ function StatCards({
         type="button"
         onClick={onToggleAnalytics}
         aria-expanded={analyticsOpen}
-        className="group flex w-full items-center gap-3 rounded-2xl border border-dashed border-purple-400/60 bg-white/45 px-4 py-3.5 text-left backdrop-blur-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-brand/70 hover:bg-white/70 hover:shadow-[0_16px_36px_-16px_rgba(168,85,247,0.55)]"
+        className="group flex w-full items-center gap-3 rounded-workspace border border-dashed border-brand-mid/60 bg-white/45 p-4 text-left backdrop-blur-sm transition-[translate,border-color,background-color] duration-200 hover:-translate-y-0.5 hover:border-brand/70 hover:bg-white/70 hover:shadow-workspace focus-visible:border-brand/70 focus-visible:bg-white/70 sm:p-5"
       >
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#9147ff] to-[#d946ef] text-white shadow-[0_10px_22px_-8px_rgba(217,70,239,0.65)]">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-brand to-glow text-white shadow-[0_10px_22px_-8px_rgba(217,70,239,0.65)]">
           <BarChart3 className="size-5" aria-hidden="true" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[14px] font-semibold text-[#211232]">
+          <span className="block text-[14px] font-semibold text-workspace-ink">
             {analyticsOpen ? "Hide analytics" : "Show analytics"}
           </span>
-          <span className="block truncate text-[12px] text-[#66507f]">
+          <span className="block truncate text-[12px] text-workspace-muted">
             {selectedLabel
               ? `Stats, chart & more for ${selectedLabel}`
               : "Stats, chart & more for your links"}
@@ -833,7 +836,7 @@ function StatCards({
         </span>
         <ChevronDown
           className={cn(
-            "size-5 shrink-0 text-[#7c3aed] transition-transform duration-300",
+            "size-5 shrink-0 text-brand-deep transition-transform duration-300",
             analyticsOpen && "rotate-180",
           )}
           aria-hidden="true"
@@ -869,14 +872,14 @@ function ChartCard({
 
   return (
     <article id="chart-card" className={cn(LIGHT_CARD, "h-full scroll-mt-28 overflow-hidden")}>
-      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-ink/[0.07] px-4 py-3.5">
+      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-workspace-line pb-4 sm:pb-5">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <a
               href={link.shortUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="truncate text-[16px] font-semibold tracking-tight transition-colors hover:text-brand"
+              className="truncate text-[16px] font-semibold tracking-tight transition-colors hover:text-brand focus-visible:text-brand"
             >
               {prettyShortUrl(link)}
             </a>
@@ -885,7 +888,7 @@ function ChartCard({
           <p className={`mt-1 truncate text-[13px] ${SOFT_TEXT}`} title={link.destinationUrl}>
             {link.destinationUrl}
           </p>
-          <p className="mt-1.5 flex flex-wrap items-center gap-x-3 text-[12px] text-[#5b4779]">
+          <p className="mt-1.5 flex flex-wrap items-center gap-x-3 text-[12px] text-workspace-muted">
             <span className="inline-flex items-center gap-1">
               <CalendarClock className="size-3.5" aria-hidden="true" />
               Created {relativeTime(link.createdAt)}
@@ -893,7 +896,7 @@ function ChartCard({
             <span
               className={cn(
                 "inline-flex items-center gap-1 font-medium",
-                left.urgent && left.expiresAt ? "text-rose-600" : left.soon ? "text-amber-600" : "text-[#5b4779]",
+                left.urgent && left.expiresAt ? "text-rose-600" : left.soon ? "text-amber-600" : "text-workspace-muted",
               )}
               title={left.expiresAt ?? undefined}
             >
@@ -915,7 +918,7 @@ function ChartCard({
             href={link.shortUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="grid size-9 place-items-center rounded-lg border border-purple-300/60 bg-white/50 text-[#7c3aed] backdrop-blur-sm transition-all hover:border-brand/60 hover:bg-white/75 hover:text-brand"
+            className="grid size-9 place-items-center rounded-lg border border-workspace-line bg-white/50 text-brand-deep backdrop-blur-sm transition-all hover:border-brand/60 hover:bg-white/75 hover:text-brand focus-visible:border-brand/60 focus-visible:bg-white/75 focus-visible:text-brand"
             title="Open short link"
             aria-label="Open short link"
           >
@@ -924,10 +927,10 @@ function ChartCard({
         </div>
       </header>
 
-      <div className="px-4 py-4">
+      <div className="pt-4 sm:pt-5">
         {loading ? (
           <div
-            className="h-[216px] animate-pulse rounded-xl bg-ink/[0.04]"
+            className="h-[216px] animate-pulse rounded-xl bg-workspace-soft/70"
             aria-busy="true"
             aria-label="Loading click chart"
           />
@@ -941,10 +944,10 @@ function ChartCard({
         ) : analytics && analytics.totalClicks === 0 ? (
           <div className="grid h-[168px] place-items-center text-center">
             <div>
-              <span className="mx-auto grid size-11 place-items-center rounded-2xl bg-gradient-to-br from-[#8b5cf6] to-[#d946ef] text-white shadow-[0_12px_26px_-10px_rgba(217,70,239,0.65)]">
+              <span className="mx-auto grid size-11 place-items-center rounded-2xl bg-gradient-to-br from-brand to-glow text-white shadow-[0_12px_26px_-10px_rgba(217,70,239,0.65)]">
                 <MousePointerClick className="size-5" aria-hidden="true" />
               </span>
-              <p className="mt-3 text-[14px] font-medium text-[#211232]">
+              <p className="mt-3 text-[14px] font-medium text-workspace-ink">
                 No clicks in the last {days} days
               </p>
               <p className={`mt-1 text-[12px] ${SOFT_TEXT}`}>
@@ -967,7 +970,7 @@ function ChartCard({
 function Metric({ label, value }: { label: string; value: number }) {
   return (
     <div className="text-right">
-      <p className="text-[10px] font-medium uppercase tracking-[0.14em] text-[#66507f]">{label}</p>
+      <p className="text-[10px] font-medium uppercase tracking-[0.14em] text-workspace-muted">{label}</p>
       <p className="text-lg font-semibold tracking-tight">{value.toLocaleString()}</p>
     </div>
   );
@@ -989,7 +992,7 @@ function TopLinks({
   const peak = Math.max(1, ...entries.map((entry) => entry.clicks));
 
   return (
-    <section aria-labelledby="top-links-heading" className={cn(LIGHT_CARD, "flex h-full flex-col p-4")}>
+    <section aria-labelledby="top-links-heading" className={cn(LIGHT_CARD, "flex h-full flex-col")}>
       <div className="flex items-baseline justify-between gap-3">
         <h2 id="top-links-heading" className="text-[16px] font-semibold tracking-tight">
           Top links
@@ -1002,7 +1005,7 @@ function TopLinks({
       {entries.length === 0 ? (
         <p className={`mt-4 text-[13px] ${SOFT_TEXT}`}>{loading ? "Loading…" : "Ranking unavailable."}</p>
       ) : (
-        <ul className="mt-4 space-y-2">
+        <ul className="-mx-2 mt-4 space-y-2">
           {entries.map(({ link, clicks }) => {
             const share = totalClicks > 0 ? Math.round((clicks / totalClicks) * 100) : 0;
             const active = link.id === selectedId;
@@ -1012,15 +1015,10 @@ function TopLinks({
                   type="button"
                   onClick={() => onSelect(link.id)}
                   aria-pressed={active}
-                  className={cn(
-                    "w-full rounded-2xl border px-3.5 py-3 text-left transition-all",
-                    active
-                      ? "border-brand/40 bg-brand/[0.06] shadow-[0_0_0_1px_rgba(145,71,255,0.25)]"
-                      : "border-ink/[0.07] bg-white/55 backdrop-blur-sm hover:border-brand/30 hover:bg-white/75",
-                  )}
+                  className="row-highlight w-full py-3 text-left"
                 >
                   <span className="flex items-center gap-2.5">
-                    <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-[#9147ff] to-[#d946ef] text-white">
+                    <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-brand to-glow text-white">
                       <TrendingUp className="size-3.5" aria-hidden="true" />
                     </span>
                     <span className="min-w-0 flex-1 truncate text-[13px] font-medium">
@@ -1031,7 +1029,7 @@ function TopLinks({
                     </span>
                   </span>
                   <span className="mt-2 flex items-center gap-2">
-                    <span className="h-1 flex-1 overflow-hidden rounded-full bg-ink/[0.07]">
+                    <span className="h-1 flex-1 overflow-hidden rounded-full bg-workspace-line">
                       <span
                         className="block h-full rounded-full bg-gradient-to-r from-brand to-glow transition-[width] duration-500"
                         style={{ width: `${(clicks / peak) * 100}%` }}
@@ -1066,7 +1064,7 @@ function RangePicker({
     <div
       role="group"
       aria-label="Reporting window"
-      className="flex items-center gap-1 rounded-xl border border-ink/10 bg-ink/[0.04] p-1"
+      className="flex items-center gap-1 rounded-xl border border-workspace-line bg-workspace-soft/70 p-1"
     >
       {ANALYTICS_RANGES.map((range) => {
         const active = range === value;
@@ -1080,7 +1078,7 @@ function RangePicker({
               "rounded-lg px-3 py-1.5 text-[13px] font-medium transition-colors",
               active
                 ? "bg-brand text-white shadow-[0_8px_20px_-10px_rgba(145,71,255,0.9)]"
-                : "text-[#5b4779] hover:bg-white/70 hover:text-ink",
+                : "text-workspace-muted hover:bg-white/70 hover:text-workspace-ink focus-visible:bg-white/70 focus-visible:text-workspace-ink",
             )}
           >
             {range}d
@@ -1158,10 +1156,10 @@ function CreateLinkCard({ onCreated }: { onCreated: (link: ShortenedLink) => voi
     <section
       id="create-link"
       aria-labelledby="create-heading"
-      className={cn(LIGHT_CARD, "scroll-mt-28 p-4 sm:p-5")}
+      className={cn(LIGHT_CARD, "scroll-mt-28")}
     >
       <div className="flex items-center gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#8b5cf6] to-[#c084fc] text-white shadow-[0_10px_22px_-8px_rgba(168,85,247,0.65)]">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-brand to-brand-soft text-white shadow-[0_10px_22px_-8px_rgba(168,85,247,0.65)]">
           <Plus className="size-5" aria-hidden="true" />
         </span>
         <div>
@@ -1181,8 +1179,8 @@ function CreateLinkCard({ onCreated }: { onCreated: (link: ShortenedLink) => voi
               </span>
               Your short link is ready
             </p>
-            <p aria-live="polite" className="mt-2 break-all text-[18px] font-semibold tracking-tight text-[#211232]">
-              <a href={result.shortUrl} target="_blank" rel="noreferrer" className="hover:underline">{stripProtocol(result.shortUrl)}</a>
+            <p aria-live="polite" className="mt-2 break-all text-[18px] font-semibold tracking-tight text-workspace-ink">
+              <a href={result.shortUrl} target="_blank" rel="noreferrer" className="hover:underline focus-visible:underline">{stripProtocol(result.shortUrl)}</a>
             </p>
             <p className={`mt-0.5 truncate text-[12px] ${SOFT_TEXT}`} title={result.destinationUrl}>
               →{" "}
@@ -1211,12 +1209,12 @@ function CreateLinkCard({ onCreated }: { onCreated: (link: ShortenedLink) => voi
             <QrCodeDialog id={result.id}
               url={result.shortUrl}
               label={result.shortCode}
-              triggerClassName="grid h-10 min-w-10 place-items-center rounded-xl border border-purple-300/60 bg-white/60 px-4 text-[#7c3aed] backdrop-blur-sm transition-all hover:-translate-y-0.5 hover:border-brand/60 hover:bg-white/80"
+              triggerClassName="grid h-10 min-w-10 place-items-center rounded-xl border border-workspace-line bg-white/60 px-4 text-brand-deep backdrop-blur-sm transition-all hover:-translate-y-0.5 hover:border-brand/60 hover:bg-white/80 focus-visible:border-brand/60 focus-visible:bg-white/80"
             />
             <button
               type="button"
               onClick={reset}
-              className="inline-flex h-10 items-center rounded-xl border border-purple-300/60 bg-gradient-to-r from-[#9147ff]/18 to-[#d946ef]/18 px-4 text-sm font-medium text-[#6d28d9] backdrop-blur-sm transition-all hover:-translate-y-0.5 hover:from-[#9147ff]/28 hover:to-[#d946ef]/28 hover:text-[#581c87]"
+              className="inline-flex h-10 items-center rounded-xl border border-workspace-line bg-gradient-to-r from-brand/18 to-glow/18 px-4 text-sm font-medium text-brand-deep backdrop-blur-sm transition-all hover:-translate-y-0.5 hover:from-brand/28 hover:to-glow/28 hover:text-workspace-ink focus-visible:from-brand/28 focus-visible:to-glow/28 focus-visible:text-workspace-ink"
             >
               Create another
             </button>
@@ -1226,70 +1224,53 @@ function CreateLinkCard({ onCreated }: { onCreated: (link: ShortenedLink) => voi
         <form
           onSubmit={handleSubmit}
           noValidate
-          className="mt-4 grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_auto]"
+          className="mt-4 grid grid-cols-1 items-start gap-x-3 gap-y-1.5 lg:grid-cols-[minmax(0,1fr)_auto]"
         >
-          <div className="grid min-w-0 gap-1.5">
-            <label htmlFor="create-url" className="text-[13px] font-medium text-[#211232]/80">
-              Destination URL
-            </label>
-            <div className="relative">
-              <Link2
-                className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-[#8a76ad]"
-                aria-hidden="true"
-              />
-              <input
-                id="create-url"
-                value={url}
-                onChange={(event) => {
-                  setUrl(event.target.value);
-                  if (error) setError(null);
-                }}
-                placeholder="https://example.com/a/very/long/page"
-                autoComplete="url"
-                inputMode="url"
-                spellCheck={false}
-                aria-invalid={Boolean(error)}
-                disabled={phase === "loading"}
-                className={cn(
-                  "h-10 w-full rounded-xl border border-purple-300/50 bg-[#EFE6FD]/70 pl-10 pr-3.5 text-sm text-[#211232] outline-none transition-all placeholder:text-[#8a76ad] hover:border-purple-400/60 focus:bg-white/85 focus:outline-none focus:ring-2 disabled:opacity-50",
-                  error
-                    ? "border-rose-400 focus:border-rose-400 focus:ring-rose-200"
-                    : "focus:border-brand/60 focus:ring-brand/25",
-                )}
-              />
-            </div>
-            {error && (
-              <p role="alert" className="text-[12px] text-rose-600">
-                {error}
-              </p>
-            )}
-          </div>
-
-          <div className="grid gap-1.5">
-            {/* Spacer aligning the button with the inputs on wide screens. */}
-            <span
+          <label htmlFor="create-url" className="text-[13px] font-medium text-workspace-ink/80 lg:col-start-1 lg:row-start-1">
+            Destination URL
+          </label>
+          <div className="relative min-w-0 lg:col-start-1 lg:row-start-2">
+            <Link2
+              className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-workspace-placeholder"
               aria-hidden="true"
-              className="hidden text-[13px] leading-[18px] select-none lg:block"
-            >
-              &nbsp;
-            </span>
-            <Button
-              type="submit"
-              variant="gradient"
+            />
+            <input
+              id="create-url"
+              value={url}
+              onChange={(event) => {
+                setUrl(event.target.value);
+                if (error) setError(null);
+              }}
+              placeholder="https://example.com/a/very/long/page"
+              autoComplete="url"
+              inputMode="url"
+              spellCheck={false}
+              aria-invalid={Boolean(error)}
               disabled={phase === "loading"}
-              className="h-10 w-full px-6 lg:w-auto"
-            >
-              {phase === "loading" ? (
-                <>
-                  <Loader2 className="size-4 animate-spin" aria-hidden="true" /> Creating…
-                </>
-              ) : (
-                <>
-                  <Link2 className="size-4" aria-hidden="true" /> Shorten URL
-                </>
-              )}
-            </Button>
+              className="workspace-field h-10 w-full pl-10 pr-3.5 outline-none transition-colors focus:ring-2 disabled:opacity-50"
+            />
           </div>
+          {error && (
+            <p role="alert" className="text-[12px] text-rose-600 lg:col-start-1 lg:row-start-3">
+              {error}
+            </p>
+          )}
+          <Button
+            type="submit"
+            variant="gradient"
+            disabled={phase === "loading"}
+            className="mt-1.5 h-10 w-full px-6 lg:col-start-2 lg:row-start-2 lg:mt-0 lg:w-auto"
+          >
+            {phase === "loading" ? (
+              <>
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" /> Creating…
+              </>
+            ) : (
+              <>
+                <Link2 className="size-4" aria-hidden="true" /> Shorten URL
+              </>
+            )}
+          </Button>
           <LinkOptions light />
         </form>
       )}
@@ -1303,7 +1284,7 @@ function CreateLinkCard({ onCreated }: { onCreated: (link: ShortenedLink) => voi
 
 function ExpiringSoonCard({ links, now }: { links: ShortenedLink[]; now: number }) {
   return (
-    <section aria-labelledby="expiring-heading" className={cn(LIGHT_CARD, "flex h-full flex-col p-4")}>
+    <section aria-labelledby="expiring-heading" className={cn(LIGHT_CARD, "flex h-full flex-col")}>
       <div className="flex items-center gap-3">
         <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#c026d3] to-[#e879f9] text-white shadow-[0_10px_22px_-8px_rgba(217,70,239,0.65)]">
           <Clock className="size-5" aria-hidden="true" />
@@ -1317,20 +1298,20 @@ function ExpiringSoonCard({ links, now }: { links: ShortenedLink[]; now: number 
       </div>
 
       {links.length === 0 ? (
-        <div className="mt-4 flex flex-1 items-center gap-2.5 rounded-2xl border border-dashed border-ink/15 bg-ink/[0.02] px-4 py-3.5">
+        <div className="mt-4 flex flex-1 items-center gap-2.5 rounded-2xl border border-dashed border-workspace-line bg-workspace-soft/70 px-4 py-3.5">
           <CalendarCheck className="mt-0.5 size-4 shrink-0 text-emerald-600" aria-hidden="true" />
           <p className={`text-[13px] leading-relaxed ${SOFT_TEXT}`}>
             No active links have an upcoming expiration.
           </p>
         </div>
       ) : (
-        <ul className="mt-4 space-y-2">
+        <ul className="-mx-2 mt-4 space-y-2">
           {links.slice(0, 4).map((link) => {
             const left = timeLeft(link, now);
             return (
               <li
                 key={link.id}
-                className="flex items-center gap-3 rounded-2xl border border-ink/[0.07] bg-white/55 px-3.5 py-3 backdrop-blur-sm"
+                className="flex items-center gap-3 rounded-workspace border border-workspace-line bg-white/55 px-2 py-3 backdrop-blur-sm"
               >
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[13px] font-medium">
@@ -1351,7 +1332,7 @@ function ExpiringSoonCard({ links, now }: { links: ShortenedLink[]; now: number 
                       ? "bg-rose-50 text-rose-600"
                       : left.soon
                         ? "bg-amber-50 text-amber-700"
-                        : "bg-ink/[0.05] text-[#5b4779]",
+                        : "bg-workspace-soft/70 text-workspace-muted",
                   )}
                 >
                   {left.label}
@@ -1380,9 +1361,9 @@ function PlanUsageCard({
     : 0;
 
   return (
-    <section aria-labelledby="plan-heading" className={cn(LIGHT_CARD, "h-full p-4")}>
+    <section aria-labelledby="plan-heading" className={cn(LIGHT_CARD, "h-full")}>
       <div className="flex items-center gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#9147ff] to-[#d946ef] text-white shadow-[0_10px_22px_-8px_rgba(217,70,239,0.7)]">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-brand to-glow text-white shadow-[0_10px_22px_-8px_rgba(217,70,239,0.7)]">
           <Sparkles className="size-5" aria-hidden="true" />
         </span>
         <div>
@@ -1398,7 +1379,7 @@ function PlanUsageCard({
             "ml-auto rounded-full border px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide",
             isPaid
               ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-              : "border-ink/10 bg-ink/[0.04] text-[#5b4779]",
+              : "border-workspace-line bg-workspace-soft/70 text-workspace-muted",
           )}
         >
           {user.planTier}
@@ -1420,7 +1401,7 @@ function PlanUsageCard({
               aria-valuemax={summary.maxLinks}
               aria-valuenow={summary.totalLinks}
               aria-label={`${summary.totalLinks} of ${summary.maxLinks} links used`}
-              className="mt-1.5 h-2 overflow-hidden rounded-full bg-ink/[0.07]"
+              className="mt-1.5 h-2 overflow-hidden rounded-full bg-workspace-line"
             >
               <div
                 className="h-full rounded-full bg-gradient-to-r from-brand to-glow transition-[width] duration-500"
@@ -1454,9 +1435,9 @@ function PlanUsageCard({
 
 function PlanFigure({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-xl border border-ink/[0.07] bg-white/55 px-2 py-2.5 backdrop-blur-sm">
+    <div className="rounded-xl border border-workspace-line bg-white/55 px-2 py-2.5 backdrop-blur-sm">
       <dd className="text-lg font-semibold tracking-tight tabular-nums">{value}</dd>
-      <dt className="mt-0.5 truncate text-[11px] text-[#5b4779]">{label}</dt>
+      <dt className="mt-0.5 truncate text-[11px] text-workspace-muted">{label}</dt>
     </div>
   );
 }
@@ -1517,7 +1498,7 @@ function LinkList({
       aria-labelledby="links-heading"
       className={cn(
         LIGHT_CARD,
-        "flex scroll-mt-28 flex-col px-4 py-3.5 xl:absolute xl:inset-0",
+        "flex scroll-mt-28 flex-col xl:absolute xl:inset-0",
       )}
     >
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
@@ -1532,7 +1513,7 @@ function LinkList({
 
         <div className="relative w-full sm:w-64">
           <Search
-            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#8a76ad]"
+            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-workspace-placeholder"
             aria-hidden="true"
           />
           <input
@@ -1544,29 +1525,26 @@ function LinkList({
             placeholder="Search links…"
             aria-label="Search links"
             spellCheck={false}
-            className={cn(
-              "h-9 w-full rounded-xl border bg-white/70 pl-9 pr-3 text-sm text-[#211232] outline-none transition-all placeholder:text-[#8a76ad] focus:ring-2",
-              LIGHT_INPUT,
-            )}
+            className="workspace-field h-9 w-full pl-9 pr-3 outline-none transition-colors focus:ring-2"
           />
         </div>
       </div>
 
       {copyFailed && <p role="alert" className="mt-2 shrink-0 text-sm text-rose-700">Clipboard blocked. Open link details to copy the URL manually.</p>}
       {filtered.length === 0 ? (
-        <p className={`mt-4 flex flex-1 items-center justify-center rounded-2xl border border-dashed border-ink/15 px-4 py-6 text-center text-[13px] ${SOFT_TEXT}`}>
+        <p className={`mt-4 flex flex-1 items-center justify-center rounded-2xl border border-dashed border-workspace-line px-4 py-6 text-center text-[13px] ${SOFT_TEXT}`}>
           {links.length === 0
             ? "No links yet — create your first one above."
             : `No links match “${query.trim()}”.`}
         </p>
       ) : (
-        <>
-        <ul
-          className={cn(
-            "mt-3 min-h-0 space-y-2 p-0.5 xl:flex-1 xl:overflow-y-auto",
-            showAll && "max-h-[320px] overflow-y-auto pr-1.5 xl:max-h-none",
-          )}
-        >
+        <div className="-mx-2 mt-3 flex min-h-0 flex-col xl:flex-1">
+          <ul
+            className={cn(
+              "min-h-0 space-y-2 py-1.5 xl:flex-1 xl:overflow-y-auto",
+              showAll && "max-h-[320px] overflow-y-auto xl:max-h-none",
+            )}
+          >
           {visible.map((link) => {
             const analytics = rows[link.id];
             const active = link.id === selectedId;
@@ -1575,12 +1553,8 @@ function LinkList({
             return (
               <li
                 key={link.id}
-                className={cn(
-                  "flex items-center gap-2.5 rounded-2xl border px-3 py-2 transition-all",
-                  active
-                    ? "border-brand/40 bg-brand/[0.05] shadow-[0_0_0_1px_rgba(145,71,255,0.25)]"
-                    : "border-ink/[0.07] bg-white/55 backdrop-blur-sm hover:border-brand/30 hover:bg-white/75",
-                )}
+                data-selected={active}
+                className="row-highlight flex items-center gap-2.5 py-2"
               >
                 <button
                   type="button"
@@ -1605,17 +1579,17 @@ function LinkList({
                       <span className={`block truncate text-[13px] ${SOFT_TEXT}`} title={link.destinationUrl}>
                         {link.destinationUrl}
                       </span>
-                      <span className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-[#5b4779]">
+                      <span className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-workspace-muted">
                         <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap">
-                          <MousePointerClick className="size-3.5 text-[#66507f]" aria-hidden="true" />
-                          <strong className="font-semibold text-[#211232]">
+                          <MousePointerClick className="size-3.5 text-workspace-muted" aria-hidden="true" />
+                          <strong className="font-semibold text-workspace-ink">
                             {loading ? "—" : (analytics?.totalClicks ?? "—")}
                           </strong>
                           clicks
                         </span>
                         <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap">
-                          <Users className="size-3.5 text-[#66507f]" aria-hidden="true" />
-                          <strong className="font-semibold text-[#211232]">
+                          <Users className="size-3.5 text-workspace-muted" aria-hidden="true" />
+                          <strong className="font-semibold text-workspace-ink">
                             {loading ? "—" : (analytics?.uniqueClicks ?? "—")}
                           </strong>
                           unique
@@ -1625,7 +1599,7 @@ function LinkList({
 
                     <span className="hidden shrink-0 2xl:block" aria-hidden={loading || !analytics}>
                       {loading || !analytics ? (
-                        <span className="block h-[30px] w-32 animate-pulse rounded-md bg-ink/[0.05]" />
+                        <span className="block h-[30px] w-32 animate-pulse rounded-md bg-workspace-soft/70" />
                       ) : (
                         <ClickChart series={analytics.series} days={days} compact tone="light" />
                       )}
@@ -1643,7 +1617,7 @@ function LinkList({
                       "grid size-8 shrink-0 place-items-center rounded-lg border transition-all",
                       copied
                         ? "border-emerald-300 bg-emerald-50 text-emerald-600"
-                        : "border-purple-300/60 bg-white/50 text-[#7c3aed] backdrop-blur-sm hover:border-brand/60 hover:bg-white/75 hover:text-brand",
+                        : "border-workspace-line bg-white/50 text-brand-deep backdrop-blur-sm hover:border-brand/60 hover:bg-white/75 hover:text-brand focus-visible:border-brand/60 focus-visible:bg-white/75 focus-visible:text-brand",
                     )}
                   >
                     {copied ? (
@@ -1662,26 +1636,25 @@ function LinkList({
               </li>
             );
           })}
-        </ul>
+          </ul>
 
-        {filtered.length > 2 && (
-          <div className="mt-2.5 flex shrink-0 justify-center">
-            <button
-              type="button"
-              onClick={() => setShowAll((value) => !value)}
-              aria-expanded={showAll}
-              className="inline-flex items-center gap-1.5 rounded-full border border-purple-300/60 bg-white/55 px-4 py-1.5 text-[13px] font-medium text-[#6d28d9] backdrop-blur-sm transition-all hover:-translate-y-0.5 hover:border-brand/60 hover:bg-white/80 hover:text-[#581c87]"
-            >
-              {showAll ? "Show less" : "Show all"}
-              <ChevronDown
-                className={cn("size-4 transition-transform duration-300", showAll && "rotate-180")}
-                aria-hidden="true"
-              />
-            </button>
-          </div>
-        )}
-
-        </>
+          {filtered.length > 2 && (
+            <div className="mt-2.5 flex shrink-0 justify-center">
+              <button
+                type="button"
+                onClick={() => setShowAll((value) => !value)}
+                aria-expanded={showAll}
+                className="inline-flex items-center gap-1.5 rounded-full border border-workspace-line bg-white/55 px-4 py-1.5 text-[13px] font-medium text-brand-deep backdrop-blur-sm transition-all hover:-translate-y-0.5 hover:border-brand/60 hover:bg-white/80 hover:text-workspace-ink focus-visible:border-brand/60 focus-visible:bg-white/80 focus-visible:text-workspace-ink"
+              >
+                {showAll ? "Show less" : "Show all"}
+                <ChevronDown
+                  className={cn("size-4 transition-transform duration-300", showAll && "rotate-180")}
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
+          )}
+        </div>
       )}
 
     </section>
@@ -1717,21 +1690,21 @@ function SelectedLinkStrip({
   }[] = [
     {
       icon: MousePointerClick,
-      tile: "bg-gradient-to-br from-[#9147ff] to-[#d946ef] text-white",
+      tile: "bg-gradient-to-br from-brand to-glow text-white",
       label: "Total clicks",
       value: loading ? "—" : (analytics?.totalClicks ?? "—").toLocaleString(),
       sub: `Last ${days} days`,
     },
     {
       icon: Users,
-      tile: "bg-gradient-to-br from-[#a855f7] to-[#ec4899] text-white",
+      tile: "bg-gradient-to-br from-brand-mid to-[#ec4899] text-white",
       label: "Unique visits",
       value: loading ? "—" : (analytics?.uniqueClicks ?? "—").toLocaleString(),
       sub: analytics ? `${analytics.uniqueWindowSeconds / 3600}h visit window` : "Per-link estimate",
     },
     {
       icon: CalendarClock,
-      tile: "bg-gradient-to-br from-[#8b5cf6] to-[#c084fc] text-white",
+      tile: "bg-gradient-to-br from-brand to-brand-soft text-white",
       label: "Created",
       value: relativeTime(link.createdAt),
       sub: formatDate(link.createdAt),
@@ -1769,13 +1742,13 @@ function SelectedLinkStrip({
         <StatusBadge status={link.effectiveStatus} />
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {cards.map((card) => {
           const Icon = card.icon;
           return (
             <div
               key={card.label}
-              className={cn(LIGHT_CARD, "flex items-center gap-3 px-4 py-3.5")}
+              className={cn(LIGHT_CARD, "flex items-center gap-3")}
             >
               <span
                 className={cn(
@@ -1786,17 +1759,17 @@ function SelectedLinkStrip({
                 <Icon className="size-[18px]" aria-hidden="true" />
               </span>
               <div className="min-w-0">
-                <p className="truncate text-[12px] text-[#66507f]">{card.label}</p>
+                <p className="truncate text-[12px] text-workspace-muted">{card.label}</p>
                 <p
                   className={cn(
-                    "truncate text-[20px] font-bold leading-tight tracking-tight text-[#211232]",
+                    "truncate text-[20px] font-bold leading-tight tracking-tight text-workspace-ink",
                     card.valueClassName,
                   )}
                   title={card.value}
                 >
                   {card.value}
                 </p>
-                <p className="truncate text-[11px] text-[#7a6896]">{card.sub}</p>
+                <p className="truncate text-[11px] text-workspace-secondary">{card.sub}</p>
               </div>
             </div>
           );
@@ -1815,7 +1788,7 @@ function StatusBadge({ status }: { status?: string }) {
       : status === "EXPIRED"
         ? "border-amber-200 bg-amber-50 text-amber-700"
         : status === "DISABLED"
-          ? "border-slate-200 bg-slate-100 text-slate-600"
+          ? "border-workspace-line bg-workspace-soft text-workspace-muted"
           : "border-rose-200 bg-rose-50 text-rose-700";
 
   const label = status.charAt(0) + status.slice(1).toLowerCase();
@@ -1835,11 +1808,11 @@ function StatusBadge({ status }: { status?: string }) {
 
 function EmptyWorkspace() {
   return (
-    <div className={cn(LIGHT_CARD, "grid place-items-center px-8 py-10 text-center")}>
-      <span className="grid size-12 place-items-center rounded-2xl bg-gradient-to-br from-[#9147ff] to-[#d946ef] text-white shadow-[0_12px_26px_-10px_rgba(217,70,239,0.7)]">
+    <div className={cn(LIGHT_CARD, "grid place-items-center text-center")}>
+      <span className="grid size-12 place-items-center rounded-2xl bg-gradient-to-br from-brand to-glow text-white shadow-[0_12px_26px_-10px_rgba(217,70,239,0.7)]">
         <Link2 className="size-6" aria-hidden="true" />
       </span>
-      <p className="mt-4 text-[17px] font-semibold text-[#211232]">No links yet</p>
+      <p className="mt-4 text-[17px] font-semibold text-workspace-ink">No links yet</p>
       <p className={`mx-auto mt-1.5 max-w-md text-[13px] leading-relaxed ${SOFT_TEXT}`}>
         Create your first short link in the panel above — its clicks will be
         charted here as soon as people visit it.
@@ -1878,7 +1851,7 @@ function AdvancedSection({
   if (!allowed) {
     return (
       <section aria-labelledby="advanced-heading">
-        <div className={cn(LIGHT_CARD, "border-brand/30 p-6")}>
+        <div className={cn(LIGHT_CARD, "border-brand/30")}>
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="max-w-xl">
               <h2
@@ -1903,7 +1876,7 @@ function AdvancedSection({
             {BREAKDOWNS.map((entry) => (
               <li
                 key={entry.key}
-                className="rounded-xl border border-dashed border-ink/15 bg-ink/[0.02] px-3 py-3 text-center text-[13px] text-[#66507f]"
+                className="rounded-xl border border-dashed border-workspace-line bg-workspace-soft/70 px-3 py-3 text-center text-[13px] text-workspace-muted"
               >
                 {entry.label}
               </li>
@@ -1969,8 +1942,8 @@ function BreakdownCard({
   const peak = Math.max(1, ...entries.map((entry) => entry.clicks));
 
   return (
-    <div className={cn(LIGHT_CARD, "p-4")}>
-      <h3 className="text-[10px] font-medium uppercase tracking-[0.14em] text-[#66507f]">{label}</h3>
+    <div className={LIGHT_CARD}>
+      <h3 className="text-[10px] font-medium uppercase tracking-[0.14em] text-workspace-muted">{label}</h3>
 
       {entries.length === 0 ? (
         <p className={`mt-3 text-[13px] ${SOFT_TEXT}`}>No data yet</p>
@@ -1979,16 +1952,16 @@ function BreakdownCard({
           {entries.slice(0, 5).map((entry) => (
             <li key={entry.value}>
               <div className="flex items-baseline justify-between gap-2">
-                <span className="truncate text-[13px] text-[#211232]/80" title={entry.value}>
+                <span className="truncate text-[13px] text-workspace-ink/80" title={entry.value}>
                   {entry.value}
                 </span>
-                <span className="shrink-0 text-[12px] text-[#5b4779] tabular-nums">
+                <span className="shrink-0 text-[12px] text-workspace-muted tabular-nums">
                   {entry.clicks.toLocaleString()}
                 </span>
               </div>
-              <div className="mt-1 h-1 overflow-hidden rounded-full bg-ink/[0.07]">
+              <div className="mt-1 h-1 overflow-hidden rounded-full bg-workspace-line">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#9147FF] to-[#C084FC]"
+                  className="h-full rounded-full bg-gradient-to-r from-brand to-brand-soft"
                   style={{ width: `${(entry.clicks / peak) * 100}%` }}
                 />
               </div>

@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ChevronDown, LayoutDashboard, LogOut, Menu, X } from "lucide-react";
+import { ChevronDown, LayoutDashboard, LogOut, Menu, ShieldCheck, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/components/AuthProvider";
@@ -30,7 +30,7 @@ export function BrandMark({ className }: { className?: string }) {
     <span
       className={cn(
         "relative grid size-9 place-items-center rounded-full",
-        "bg-gradient-to-br from-[#C084FC] via-[#9147FF] to-[#6D28D9]",
+        "bg-gradient-to-br from-brand-soft via-brand to-brand-deep",
         "shadow-[0_8px_24px_-8px_rgba(145,71,255,0.95)] ring-1 ring-white/20",
         className,
       )}
@@ -61,6 +61,9 @@ function initialsOf(user: UserProfile): string {
   const second = parts[1]?.[0];
   return second ? `${first}${second}`.toUpperCase() : first.toUpperCase();
 }
+
+const profileAction =
+  "flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm text-muted transition-colors duration-200 hover:bg-white/[0.07] hover:text-paper focus-visible:bg-white/[0.07] focus-visible:text-paper [&_svg]:size-4 [&_svg]:shrink-0";
 
 /**
  * The signed-in account menu. The chip is a real `<button>` — chevron, hover
@@ -119,12 +122,12 @@ export function ProfileMenu({ user, onSignOut, compact = false }: {
           "transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-soft",
           open
             ? "border-white/25 bg-white/[0.09]"
-            : "border-hairline bg-white/[0.04] hover:border-white/20 hover:bg-white/[0.08]",
+            : "border-hairline bg-white/[0.04] hover:border-white/20 hover:bg-white/[0.08] focus-visible:border-white/20 focus-visible:bg-white/[0.08]",
         )}
       >
         <span
           aria-hidden="true"
-          className="grid size-7 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#C084FC] to-[#6D28D9] text-[11px] font-semibold text-white"
+          className="grid size-7 shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand-soft to-brand-deep text-[11px] font-semibold text-white"
         >
           {initialsOf(user)}
         </span>
@@ -134,7 +137,7 @@ export function ProfileMenu({ user, onSignOut, compact = false }: {
         <ChevronDown
           aria-hidden="true"
           className={cn(
-            "size-3.5 shrink-0 text-muted transition-all duration-300 group-hover:text-paper",
+            "size-3.5 shrink-0 text-muted transition-all duration-300 group-hover:text-paper group-focus-visible:text-paper",
             compact && "max-sm:hidden",
             open && "rotate-180 text-paper",
           )}
@@ -150,7 +153,7 @@ export function ProfileMenu({ user, onSignOut, compact = false }: {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.98 }}
             transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-            className="absolute right-0 top-[calc(100%+0.75rem)] w-60 origin-top-right rounded-2xl border border-hairline bg-ink/95 p-1.5 shadow-[0_28px_70px_-28px_rgba(0,0,0,0.95)] backdrop-blur-xl"
+            className="absolute right-0 top-[calc(100%+0.75rem)] w-60 origin-top-right rounded-2xl border border-hairline bg-ink/95 p-1.5 shadow-profile backdrop-blur-xl"
           >
             <div className="border-b border-hairline px-3 pb-2.5 pt-1.5">
               <p className="truncate text-[13px] font-medium text-paper">
@@ -163,14 +166,19 @@ export function ProfileMenu({ user, onSignOut, compact = false }: {
               href="/dashboard"
               role="menuitem"
               onClick={() => setOpen(false)}
-              className="mt-1.5 flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm text-muted transition-colors duration-200 hover:bg-white/[0.07] hover:text-paper"
+              className={cn(profileAction, "mt-1.5")}
             >
-              <LayoutDashboard className="size-4" />
+              <LayoutDashboard aria-hidden="true" />
               Dashboard
             </Link>
             {user.role === "ADMIN" && (
-              <Link href="/admin" role="menuitem" onClick={() => setOpen(false)}
-                className="block rounded-xl px-3 py-2.5 text-sm text-muted hover:bg-white/[0.07] hover:text-paper">
+              <Link
+                href="/admin"
+                role="menuitem"
+                onClick={() => setOpen(false)}
+                className={profileAction}
+              >
+                <ShieldCheck aria-hidden="true" />
                 Administration
               </Link>
             )}
@@ -182,9 +190,9 @@ export function ProfileMenu({ user, onSignOut, compact = false }: {
                 setOpen(false);
                 onSignOut();
               }}
-              className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm text-muted transition-colors duration-200 hover:bg-white/[0.07] hover:text-paper"
+              className={cn(profileAction, "w-full cursor-pointer")}
             >
-              <LogOut className="size-4" />
+              <LogOut aria-hidden="true" />
               Sign out
             </button>
           </motion.div>
@@ -233,7 +241,7 @@ export default function Navbar() {
     >
       <nav
         aria-label="Main"
-        className="mx-auto flex h-20 w-full max-w-7xl items-center justify-between gap-6 px-5 sm:px-8"
+        className="page-shell flex h-20 items-center justify-between gap-6"
       >
         {/* Brand */}
         <Link
@@ -253,7 +261,7 @@ export default function Navbar() {
             <li key={item.href}>
               <Link
                 href={hrefFor(item.href)}
-                className="relative rounded-lg px-4 py-2 text-sm text-muted transition-colors duration-300 hover:text-paper"
+                className="relative rounded-lg px-4 py-2 text-sm text-muted transition-colors duration-300 hover:text-paper focus-visible:text-paper"
               >
                 {item.label}
               </Link>
@@ -288,7 +296,7 @@ export default function Navbar() {
           aria-expanded={open}
           aria-controls="mobile-menu"
           aria-label={open ? "Close menu" : "Open menu"}
-          className="grid size-10 place-items-center rounded-xl border border-hairline bg-white/[0.04] text-paper transition-colors hover:bg-white/[0.08] lg:hidden"
+          className="grid size-10 place-items-center rounded-xl border border-hairline bg-white/[0.04] text-paper transition-colors hover:bg-white/[0.08] focus-visible:bg-white/[0.08] lg:hidden"
         >
           {open ? <X className="size-5" /> : <Menu className="size-5" />}
         </button>
@@ -305,23 +313,18 @@ export default function Navbar() {
             transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
             className="overflow-hidden border-t border-hairline bg-ink/95 backdrop-blur-xl lg:hidden"
           >
-            <div className="mx-auto w-full max-w-7xl px-5 py-6 sm:px-8">
+            <div className="page-shell py-6">
               <ul className="flex flex-col gap-1">
-                {NAV_ITEMS.map((item, index) => (
-                  <motion.li
-                    key={item.href}
-                    initial={reduceMotion ? false : { opacity: 0, x: -12 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: 0.05 * index + 0.06, duration: 0.3 }}
-                  >
+                {NAV_ITEMS.map((item) => (
+                  <li key={item.href}>
                     <Link
                       href={hrefFor(item.href)}
                       onClick={() => setOpen(false)}
-                      className="block rounded-xl px-4 py-3 text-[15px] text-muted transition-colors hover:bg-white/[0.06] hover:text-paper"
+                      className="block rounded-xl px-4 py-3 text-[15px] text-muted transition-colors hover:bg-white/[0.06] hover:text-paper focus-visible:bg-white/[0.06] focus-visible:text-paper"
                     >
                       {item.label}
                     </Link>
-                  </motion.li>
+                  </li>
                 ))}
               </ul>
 

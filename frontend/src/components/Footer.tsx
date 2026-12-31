@@ -60,7 +60,7 @@ export default function Footer() {
         }}
       />
 
-      <div className="relative mx-auto w-full max-w-7xl px-5 py-16 sm:px-8">
+      <div className="page-shell relative py-16">
         <div className="grid gap-12 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,2fr)]">
           {/* Brand */}
           <div className="max-w-sm">
