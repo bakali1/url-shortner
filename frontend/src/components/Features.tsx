@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
 import {
   BarChart3,
   Layers,
@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
+import { useHydratedReducedMotion } from "@/lib/useHydratedReducedMotion";
 import { cn } from "@/lib/utils";
 
 interface Feature {
@@ -81,7 +82,7 @@ const FEATURES: Feature[] = [
 
 /** Bento grid of platform capabilities. */
 export default function Features() {
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useHydratedReducedMotion();
 
   return (
     <section
@@ -130,9 +131,9 @@ export default function Features() {
               },
             }}
             className={cn(
-              "group relative flex flex-col overflow-hidden rounded-3xl border border-hairline",
+              "motion-reveal-safe group relative flex flex-col overflow-hidden rounded-3xl border border-hairline",
               "bg-gradient-to-br from-white/[0.055] via-white/[0.02] to-white/[0.01]",
-              "p-6 backdrop-blur-xl transition-[transform,border-color] duration-200",
+              "p-6 backdrop-blur-xl transition-[translate,border-color] duration-200",
               "hover:-translate-y-0.5 hover:border-brand/40",
               "hover:shadow-[0_28px_60px_-30px_rgba(145,71,255,0.75)]",
               feature.span,
@@ -175,7 +176,7 @@ export default function Features() {
 
 /** Decorative trend bars for the analytics card. */
 function MiniBars() {
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useHydratedReducedMotion();
   const heights = [34, 52, 41, 68, 57, 86, 74];
   return (
     <div
@@ -194,7 +195,7 @@ function MiniBars() {
             ease: [0.22, 1, 0.36, 1],
           }}
           className={cn(
-            "origin-bottom flex-1 rounded-t-md bg-gradient-to-t",
+            "motion-reveal-safe origin-bottom flex-1 rounded-t-md bg-gradient-to-t",
             index === heights.length - 1
               ? "from-[#D946EF] to-[#C084FC]"
               : "from-[#9147FF]/45 to-[#C084FC]/70",

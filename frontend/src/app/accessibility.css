@@ -8,8 +8,10 @@
   --focus-ring: #c084fc;
 }
 
-.workspace-card {
-  /* High-contrast keyboard focus ring on pearl-lavender light surfaces. */
+.workspace-card,
+[role="dialog"].from-workspace-start.to-workspace-end {
+  /* High-contrast keyboard focus ring on pearl-lavender light surfaces
+     (dashboard cards and the light upgrade dialog). */
   --focus-ring: #6d28d9;
 }
 
@@ -25,12 +27,22 @@
     outline: 2px solid var(--focus-ring);
     outline-offset: 3px;
   }
+}
 
-  @media (forced-colors: active) {
-    :focus-visible {
-      outline: 2px solid Highlight !important;
-      outline-offset: 2px !important;
-    }
+/* Override Tailwind v4 utility focus-visible classes (such as shared Button's
+   focus-visible:outline-brand-soft and focus-visible:outline-offset-2) on
+   light surfaces so every interactive control inside .workspace-card and the
+   light upgrade dialog keeps the high-contrast #6d28d9 ring at 3px offset. */
+:is(.workspace-card, [role="dialog"].from-workspace-start.to-workspace-end) :focus-visible,
+:is(.workspace-card, [role="dialog"].from-workspace-start.to-workspace-end):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 2px solid Highlight !important;
+    outline-offset: 2px !important;
   }
 }
 
@@ -63,5 +75,12 @@
   .animate-pulse-glow,
   .animate-sheen {
     animation: none !important;
+  }
+
+  /* Guarantee immediate first-paint visibility for SSR-rendered Framer Motion
+     elements when reduced motion is enabled before JS hydration completes. */
+  .motion-reveal-safe {
+    opacity: 1 !important;
+    transform: none !important;
   }
 }

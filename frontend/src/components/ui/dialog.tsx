@@ -39,7 +39,7 @@ const DialogContent = React.forwardRef<
         "fixed left-1/2 top-1/2 z-[101] max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md min-w-0",
         "-translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-panel",
         "border border-hairline bg-surface/95 p-5 shadow-dialog backdrop-blur-xl sm:p-6",
-        "opacity-0 scale-95 transition-[opacity,transform] duration-200",
+        "opacity-0 scale-95 transition-[opacity,scale] duration-200",
         "data-[state=open]:scale-100 data-[state=open]:opacity-100",
         className,
       )}

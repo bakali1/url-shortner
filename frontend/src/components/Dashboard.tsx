@@ -7,7 +7,7 @@ import LinkOptions, { readOptions } from "./LinkOptions";
 import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertTriangle,
   ArrowUpRight,
@@ -62,6 +62,7 @@ import AccountPanel from "@/components/AccountPanel";
 import ClickChart from "@/components/ClickChart";
 import QrCodeDialog from "@/components/QrCodeDialog";
 import { formatTimeLeft, resolveQuotaState, type QuotaState } from "@/lib/quota";
+import { useHydratedReducedMotion } from "@/lib/useHydratedReducedMotion";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -184,7 +185,7 @@ function timeLeft(link: ShortenedLink, now: number) {
 
 function DashboardBody({ user }: { user: UserProfile }) {
   const { openUpgrade, signOut, plan, planError, reloadPlan } = useAuth();
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useHydratedReducedMotion();
 
   const [view, setView] = React.useState<View>("overview");
   // Analytics cards below stay hidden until the teaser card is clicked.
@@ -336,7 +337,15 @@ function DashboardBody({ user }: { user: UserProfile }) {
         {user.role === "ADMIN" && <Link href="/admin" className="block rounded-xl bg-sidebar p-3 text-center text-sm text-white lg:hidden">Administration</Link>}
         {planError && <Failure error={planError} retry={reloadPlan} />}
         {account.error && <Failure error={account.error} retry={account.reload} />}
-        {view === "links" && <MyLinks onChange={() => setNotice("")} onAnalytics={viewAnalytics} />}
+        {view === "links" && (
+          <MyLinks
+            onChange={() => {
+              setNotice("");
+              usageResource.reload();
+            }}
+            onAnalytics={viewAnalytics}
+          />
+        )}
         {view === "overview" && notice && <p role="status" className={cn(LIGHT_CARD, "text-sm")}>{notice}</p>}
         {view === "overview" && rowsError && (
           <Failure error={`Partial analytics: ${totals.covered} of ${links.length} links. Trends and ranking include available links only. ${rowsError}`} retry={analytics.reload} />
@@ -560,7 +569,7 @@ function Sidebar({
           <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-white/50">
             Links used
           </p>
-          <p className="code-numeric mt-1 text-sm font-semibold">
+          <p className={cn("mt-1 text-sm font-semibold", !quota.unlimited && "code-numeric")}>
             {quota.unlimited ? (
               "Unlimited links"
             ) : (
@@ -1403,7 +1412,7 @@ function PlanUsageCard({
         <div className="mt-4">
           <div className="flex flex-wrap items-baseline justify-between gap-2 text-[13px]">
             <span className="font-medium">Links used</span>
-            <span className={cn("code-numeric", SOFT_TEXT)}>
+            <span className={cn(!quota.unlimited && "code-numeric", SOFT_TEXT)}>
               {quota.unlimited ? "Unlimited links" : `${quota.used} of ${quota.limit}`}
             </span>
           </div>
@@ -1705,7 +1714,7 @@ function SelectedLinkStrip({
   loading: boolean;
   now: number;
 }) {
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useHydratedReducedMotion();
   const left = timeLeft(link, now);
 
   const cards: {
@@ -1714,6 +1723,7 @@ function SelectedLinkStrip({
     label: string;
     value: string;
     sub: string;
+    numeric?: boolean;
     valueClassName?: string;
   }[] = [
     {
@@ -1722,6 +1732,7 @@ function SelectedLinkStrip({
       label: "Total clicks",
       value: loading ? "—" : (analytics?.totalClicks ?? "—").toLocaleString(),
       sub: `Last ${days} days`,
+      numeric: true,
     },
     {
       icon: Users,
@@ -1729,6 +1740,7 @@ function SelectedLinkStrip({
       label: "Unique visits",
       value: loading ? "—" : (analytics?.uniqueClicks ?? "—").toLocaleString(),
       sub: analytics ? `${analytics.uniqueWindowSeconds / 3600}h visit window` : "Per-link estimate",
+      numeric: true,
     },
     {
       icon: CalendarClock,
@@ -1790,7 +1802,8 @@ function SelectedLinkStrip({
                 <p className="truncate text-[12px] text-workspace-muted">{card.label}</p>
                 <p
                   className={cn(
-                    "code-numeric truncate text-[20px] font-bold leading-tight tracking-tight text-workspace-ink",
+                    "text-base font-bold leading-tight tracking-tight text-workspace-ink sm:text-lg",
+                    card.numeric && "code-numeric",
                     card.valueClassName,
                   )}
                   title={card.value}

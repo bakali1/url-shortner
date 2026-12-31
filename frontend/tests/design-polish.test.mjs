@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { resolveMetadataBase } from "../src/lib/metadata.ts";
 import { formatTimeLeft, resolveQuotaState } from "../src/lib/quota.ts";
 
 const frontendDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -147,4 +148,81 @@ test("formatTimeLeft produces explicit urgency copy", () => {
   assert.equal(formatTimeLeft(new Date(now + 3 * 3_600_000).toISOString(), now).urgent, true);
   assert.equal(formatTimeLeft(new Date(now + 20 * 60_000).toISOString(), now).label, "Expires in 20m");
   assert.equal(formatTimeLeft(new Date(now + 5 * 86_400_000).toISOString(), now).label, "5d left");
+});
+
+test("resolveMetadataBase normalizes scheme-less origins and rejects non-http(s) schemes", () => {
+  assert.equal(resolveMetadataBase(undefined).href, "https://shortly.app/");
+  assert.equal(resolveMetadataBase("   ").href, "https://shortly.app/");
+  assert.equal(resolveMetadataBase("localhost:3000").href, "http://localhost:3000/");
+  assert.equal(resolveMetadataBase("127.0.0.1:8080").href, "http://127.0.0.1:8080/");
+  assert.equal(resolveMetadataBase("[::1]:3000").href, "http://[::1]:3000/");
+  assert.equal(resolveMetadataBase("short.ly:8443").href, "https://short.ly:8443/");
+  assert.equal(resolveMetadataBase("short.ly/some/path").href, "https://short.ly/");
+  assert.equal(resolveMetadataBase("https://links.example.com/sub").href, "https://links.example.com/");
+  assert.equal(resolveMetadataBase("http://dev.local:3000").href, "http://dev.local:3000/");
+  assert.equal(resolveMetadataBase("javascript:alert(1)").href, "https://shortly.app/");
+  assert.equal(resolveMetadataBase("javascript:123").href, "https://shortly.app/");
+  assert.equal(resolveMetadataBase("ftp://example.com").href, "https://shortly.app/");
+  assert.equal(resolveMetadataBase("data:text/html,hi").href, "https://shortly.app/");
+  assert.equal(resolveMetadataBase("foo:bar").href, "https://shortly.app/");
+  assert.equal(resolveMetadataBase("//example.com").href, "https://shortly.app/");
+});
+
+test("deleting a link from exhausted quota transitions to 1 remaining and MyLinks reloads usage", () => {
+  const before = resolveQuotaState({ used: 5, limit: 5, unlimited: false, remaining: 0 });
+  assert.equal(before.status, "exhausted");
+  assert.equal(before.message, "Link limit reached. Upgrade to create more links.");
+
+  const after = resolveQuotaState({ used: 4, limit: 5, unlimited: false, remaining: 1 });
+  assert.equal(after.status, "last");
+  assert.equal(after.message, "1 link remaining.");
+  assert.equal(after.ratio, 0.8);
+
+  const dashboard = read("src/components/Dashboard.tsx");
+  assert.match(
+    dashboard,
+    /view === "links" && \(\s*<MyLinks[\s\S]*?onChange=\{\(\) => \{[\s\S]*?setNotice\(""\);[\s\S]*?usageResource\.reload\(\);/,
+  );
+  // Prose labels must stay in Inter rather than forcing .code-numeric.
+  assert.match(dashboard, /!quota\.unlimited && "code-numeric"/);
+  // Selected-link strip values wrap cleanly at smaller display sizes.
+  assert.match(dashboard, /text-base font-bold leading-tight tracking-tight text-workspace-ink sm:text-lg/);
+});
+
+test("reduced-motion hook is hydration-safe and CSS guarantees first-paint visibility", () => {
+  const hook = read("src/lib/useHydratedReducedMotion.ts");
+  assert.match(hook, /useSyncExternalStore/);
+  assert.match(hook, /getServerSnapshot[\s\S]*return false;/);
+
+  const a11y = read("src/app/accessibility.css");
+  assert.match(a11y, /prefers-reduced-motion:\s*reduce[\s\S]*\.motion-reveal-safe\s*\{[\s\S]*opacity:\s*1\s*!important;[\s\S]*transform:\s*none\s*!important;/);
+
+  for (const file of [
+    "src/components/Hero.tsx",
+    "src/components/Features.tsx",
+    "src/components/UrlShortener.tsx",
+    "src/components/Dashboard.tsx",
+    "src/components/Navbar.tsx",
+    "src/components/RecentLinks.tsx",
+  ]) {
+    const src = read(file);
+    assert.doesNotMatch(src, /\buseReducedMotion\b/, `${file} should use useHydratedReducedMotion`);
+    assert.match(src, /useHydratedReducedMotion/, `${file} should import useHydratedReducedMotion`);
+  }
+  assert.match(read("src/components/Hero.tsx"), /motion-reveal-safe/);
+  assert.match(read("src/components/Features.tsx"), /motion-reveal-safe/);
+  assert.match(read("src/components/UrlShortener.tsx"), /motion-reveal-safe/);
+});
+
+test("light-surface focus rings override Tailwind utilities and v4 transitions match individual properties", () => {
+  const a11y = read("src/app/accessibility.css");
+  assert.match(a11y, /\[role="dialog"\]\.from-workspace-start\.to-workspace-end/);
+  assert.match(
+    a11y,
+    /:is\(\.workspace-card,\s*\[role="dialog"\]\.from-workspace-start\.to-workspace-end\)\s*:focus-visible/,
+  );
+
+  assert.match(read("src/components/ui/dialog.tsx"), /transition-\[opacity,scale\]/);
+  assert.match(read("src/components/Features.tsx"), /transition-\[translate,border-color\]/);
+  assert.match(read("src/components/Navbar.tsx"), /transition-\[rotate,color\]/);
 });

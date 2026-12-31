@@ -2,7 +2,7 @@
 
 import LinkOptions, { readOptions } from "./LinkOptions";
 import * as React from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertCircle,
   ArrowRight,
@@ -33,12 +33,13 @@ import QrCodeDialog from "@/components/QrCodeDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useHydratedReducedMotion } from "@/lib/useHydratedReducedMotion";
 import { cn } from "@/lib/utils";
 
 type Phase = "idle" | "loading" | "success";
 
 export default function UrlShortener() {
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useHydratedReducedMotion();
   const { add, links } = useLinks();
   const { status: authStatus, user, openAuth, openUpgrade } = useAuth();
 
@@ -237,6 +238,7 @@ export default function UrlShortener() {
                 key="form"
                 onSubmit={handleSubmit}
                 noValidate
+                className="motion-reveal-safe"
                 initial={reduceMotion ? false : { opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}

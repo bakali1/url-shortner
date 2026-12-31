@@ -3,12 +3,13 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, LayoutDashboard, LogOut, Menu, ShieldCheck, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/components/AuthProvider";
 import type { UserProfile } from "@/services/api";
+import { useHydratedReducedMotion } from "@/lib/useHydratedReducedMotion";
 import { cn } from "@/lib/utils";
 
 interface NavItem {
@@ -76,7 +77,7 @@ export function ProfileMenu({ user, onSignOut, compact = false }: {
   compact?: boolean;
 }) {
   const [open, setOpen] = React.useState(false);
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useHydratedReducedMotion();
   const pathname = usePathname();
   const wrapRef = React.useRef<HTMLDivElement>(null);
 
@@ -137,7 +138,7 @@ export function ProfileMenu({ user, onSignOut, compact = false }: {
         <ChevronDown
           aria-hidden="true"
           className={cn(
-            "size-3.5 shrink-0 text-muted transition-[transform,color] duration-200 group-hover:text-paper group-focus-visible:text-paper",
+            "size-3.5 shrink-0 text-muted transition-[rotate,color] duration-200 group-hover:text-paper group-focus-visible:text-paper",
             compact && "max-sm:hidden",
             open && "rotate-180 text-paper",
           )}
@@ -205,7 +206,7 @@ export function ProfileMenu({ user, onSignOut, compact = false }: {
 export default function Navbar() {
   const [scrolled, setScrolled] = React.useState(false);
   const [open, setOpen] = React.useState(false);
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useHydratedReducedMotion();
   const { status, user, openAuth, signOut } = useAuth();
 
   const pathname = usePathname();

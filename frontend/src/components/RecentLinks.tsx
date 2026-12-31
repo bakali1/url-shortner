@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { Check, Copy, Link2, Loader2, Trash2 } from "lucide-react";
 
 import {
@@ -16,12 +16,13 @@ import { Confirm } from "./Workspace";
 import QrCodeDialog from "@/components/QrCodeDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useHydratedReducedMotion } from "@/lib/useHydratedReducedMotion";
 import { cn } from "@/lib/utils";
 
 /** Recently created links. Reads straight from the shared link store. */
 export default function RecentLinks() {
   const { links, isLoading, loadError, needsAuth, remove, refresh } = useLinks();
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useHydratedReducedMotion();
 
   const [target, setTarget] = React.useState<ShortenedLink | null>(null);
   const [copiedId, setCopiedId] = React.useState<number | null>(null);
