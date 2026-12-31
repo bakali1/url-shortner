@@ -121,7 +121,7 @@ export function LinkActions({
       </DialogTrigger>
       <DialogContent>
         <DialogTitle>{mode === "edit" ? "Edit link" : "Link details & actions"}</DialogTitle>
-        <DialogDescription className="mt-2 break-all">
+        <DialogDescription className="code-numeric mt-2 wrap-anywhere">
           {data?.shortUrl ?? link.shortUrl}
         </DialogDescription>
         {error ? (
@@ -146,7 +146,7 @@ export function LinkActions({
                   : "Never expires"}
               </p>
             </div>
-            <div className="grid grid-cols-2 gap-2 [&_svg]:size-4">
+            <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2 [&_svg]:size-4">
               <Button variant="subtle" asChild>
                 <a href={data.shortUrl} target="_blank" rel="noreferrer">
                   <ExternalLink /> Open
@@ -170,7 +170,7 @@ export function LinkActions({
                 url={data.shortUrl}
                 label={data.shortCode}
                 showLabel
-                triggerClassName="flex items-center justify-center gap-2 rounded-xl bg-white/5 text-sm hover:bg-white/10"
+                triggerClassName="flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-white/5 px-3 text-sm hover:bg-white/10"
               />
               <Button
                 variant="subtle"
@@ -195,7 +195,7 @@ export function LinkActions({
                       : "Disable"}
               </Button>
               <Button
-                className="col-span-2 text-rose-300"
+                className="col-span-full text-rose-300"
                 variant="outline"
                 onClick={() => setMode("delete")}
               >
@@ -303,14 +303,14 @@ export default function MyLinks({ onChange, onAnalytics }: Actions) {
               <li key={link.id} className="flex flex-wrap items-center gap-3 py-4 text-sm">
                 <div className="min-w-0 basis-full sm:flex-1">
                   <a
-                    className="break-all font-semibold text-purple-800 hover:underline"
+                    className="code-numeric wrap-anywhere font-semibold text-purple-800 hover:underline"
                     href={link.shortUrl}
                     target="_blank"
                     rel="noreferrer"
                   >
                     {prettyShortUrl(link)}
                   </a>
-                  <p className="truncate text-[#5b4779]" title={link.destinationUrl}>
+                  <p className="wrap-anywhere text-workspace-muted sm:truncate" title={link.destinationUrl}>
                     {link.destinationUrl}
                   </p>
                   <p className="mt-1 text-xs">

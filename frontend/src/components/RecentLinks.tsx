@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { Check, Copy, Link2, Loader2, Trash2 } from "lucide-react";
 
 import {
@@ -16,12 +16,13 @@ import { Confirm } from "./Workspace";
 import QrCodeDialog from "@/components/QrCodeDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useHydratedReducedMotion } from "@/lib/useHydratedReducedMotion";
 import { cn } from "@/lib/utils";
 
 /** Recently created links. Reads straight from the shared link store. */
 export default function RecentLinks() {
   const { links, isLoading, loadError, needsAuth, remove, refresh } = useLinks();
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useHydratedReducedMotion();
 
   const [target, setTarget] = React.useState<ShortenedLink | null>(null);
   const [copiedId, setCopiedId] = React.useState<number | null>(null);
@@ -151,15 +152,15 @@ export default function RecentLinks() {
                 <motion.li
                   key={link.id}
                   layout
-                  initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 14 }}
+                  initial={reduceMotion ? { opacity: 1 } : { opacity: 0, y: 14 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={
                     reduceMotion
                       ? { opacity: 0 }
-                      : { opacity: 0, x: -24, height: 0, marginTop: 0 }
+                      : { opacity: 0, x: -24 }
                   }
-                  transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-                  className="group overflow-hidden rounded-2xl border border-hairline bg-white/[0.03] px-4 py-4 backdrop-blur-xl transition-all duration-300 hover:border-brand/35 hover:bg-white/[0.055] sm:px-5"
+                  transition={{ duration: reduceMotion ? 0 : 0.24, ease: [0.22, 1, 0.36, 1] }}
+                  className="group overflow-hidden rounded-2xl border border-hairline bg-white/[0.03] px-4 py-4 backdrop-blur-xl transition-colors duration-200 hover:border-brand/35 hover:bg-white/[0.055] sm:px-5"
                 >
                   <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
                     {/* Identity */}
@@ -169,7 +170,7 @@ export default function RecentLinks() {
                           href={link.shortUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="truncate text-[15px] font-semibold tracking-tight text-paper transition-colors hover:text-brand-soft"
+                          className="code-numeric min-w-0 max-w-full wrap-anywhere text-[15px] font-semibold tracking-tight text-paper transition-colors hover:text-brand-soft sm:truncate"
                         >
                           {prettyShortUrl(link)}
                         </a>
@@ -188,7 +189,7 @@ export default function RecentLinks() {
                       </div>
 
                       <p
-                        className="mt-1 truncate text-[13px] text-muted"
+                        className="mt-1 wrap-anywhere text-[13px] text-muted sm:truncate"
                         title={link.destinationUrl}
                       >
                         {link.destinationUrl}
@@ -229,7 +230,7 @@ export default function RecentLinks() {
                       <QrCodeDialog id={needsAuth ? undefined : link.id}
                         url={link.shortUrl}
                         label={link.shortCode}
-                        triggerClassName="grid size-9 place-items-center rounded-lg border border-hairline bg-white/[0.04] text-muted transition-all hover:border-white/25 hover:bg-white/[0.09] hover:text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-soft"
+                        triggerClassName="grid size-9 place-items-center rounded-lg border border-hairline bg-white/[0.04] text-muted transition-colors hover:border-white/25 hover:bg-white/[0.09] hover:text-paper"
                       />
 
                       <ActionButton
@@ -282,9 +283,8 @@ function ActionButton({
       title={label}
       aria-label={label}
       className={cn(
-        "grid size-9 place-items-center rounded-lg border border-hairline bg-white/[0.04] text-muted transition-all",
+        "grid size-9 place-items-center rounded-lg border border-hairline bg-white/[0.04] text-muted transition-colors",
         "hover:border-white/25 hover:bg-white/[0.09] hover:text-paper",
-        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-soft",
         "disabled:pointer-events-none disabled:opacity-50",
         className,
       )}

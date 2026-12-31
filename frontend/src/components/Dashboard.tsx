@@ -9,6 +9,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  AlertTriangle,
   ArrowUpRight,
   BadgeCheck,
   BarChart3,
@@ -39,6 +40,7 @@ import {
   ApiError,
   copyToClipboard,
   fetchAdvancedAnalytics,
+  getUsage,
   loadOwnedLinks,
   loadAnalytics,
   formatDate,
@@ -59,6 +61,8 @@ import { useAuth } from "@/components/AuthProvider";
 import AccountPanel from "@/components/AccountPanel";
 import ClickChart from "@/components/ClickChart";
 import QrCodeDialog from "@/components/QrCodeDialog";
+import { formatTimeLeft, resolveQuotaState, type QuotaState } from "@/lib/quota";
+import { useHydratedReducedMotion } from "@/lib/useHydratedReducedMotion";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -171,33 +175,8 @@ function firstNameOf(user: UserProfile): string {
   return user.displayName?.trim().split(/\s+/)[0] || "there";
 }
 
-interface TimeLeft {
-  label: string;
-  /** Under 48h — worth shouting about. */
-  urgent: boolean;
-  /** Within 7 days. */
-  soon: boolean;
-  expiresAt: string | null;
-}
-
-/** Human "time left" for a link's expiry, from its real `expiresAt`. */
-function timeLeft(link: ShortenedLink, now: number): TimeLeft {
-  const expiresAt = link.expiresAt ?? null;
-  if (!expiresAt) return { label: "Never expires", urgent: false, soon: false, expiresAt };
-  const at = new Date(expiresAt).getTime();
-  if (Number.isNaN(at)) return { label: "Never expires", urgent: false, soon: false, expiresAt };
-  const diff = at - now;
-  if (diff <= 0) return { label: "Expired", urgent: true, soon: false, expiresAt };
-  const minutes = Math.floor(diff / 60_000);
-  const hours = Math.floor(diff / 3_600_000);
-  const days = Math.floor(diff / 86_400_000);
-  const label =
-    days >= 1
-      ? `${days}d left`
-      : hours >= 1
-        ? `${hours}h left`
-        : `${Math.max(1, minutes)}m left`;
-  return { label, urgent: diff < 48 * 3_600_000, soon: diff < 7 * 86_400_000, expiresAt };
+function timeLeft(link: ShortenedLink, now: number) {
+  return formatTimeLeft(link.expiresAt, now);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -206,6 +185,7 @@ function timeLeft(link: ShortenedLink, now: number): TimeLeft {
 
 function DashboardBody({ user }: { user: UserProfile }) {
   const { openUpgrade, signOut, plan, planError, reloadPlan } = useAuth();
+  const reduceMotion = useHydratedReducedMotion();
 
   const [view, setView] = React.useState<View>("overview");
   // Analytics cards below stay hidden until the teaser card is clicked.
@@ -215,8 +195,24 @@ function DashboardBody({ user }: { user: UserProfile }) {
   const [notice, setNotice] = React.useState("");
   const [formVersion, setFormVersion] = React.useState(0);
   const account = useResource(view === "overview" || view === "analytics" ? loadOwnedLinks : null);
+  const usageResource = useResource(getUsage);
   const links = React.useMemo(() => account.data?.items ?? [], [account.data]);
-  // The list summary's maxLinks is always the free limit in LinkServiceImpl.
+  // Prefer the authoritative `/account/usage` response for quota wording and
+  // fall back gracefully to the list summary + plan entitlements if unavailable.
+  const quota: QuotaState | null = React.useMemo(() => {
+    if (usageResource.data) return resolveQuotaState(usageResource.data);
+    if (account.data && plan) {
+      const limit = plan.entitlements.maxLinks;
+      const used = account.data.summary.totalLinks;
+      return resolveQuotaState({
+        used,
+        limit,
+        unlimited: limit < 0,
+        remaining: limit < 0 ? Infinity : Math.max(0, limit - used),
+      });
+    }
+    return null;
+  }, [usageResource.data, account.data, plan]);
   const summary = account.data && plan ? { ...account.data.summary, maxLinks: plan.entitlements.maxLinks } : null;
   const selected = links.find((link) => link.id === selectedId) ?? links[0];
   const individual = view === "analytics" ? selected : undefined;
@@ -288,19 +284,20 @@ function DashboardBody({ user }: { user: UserProfile }) {
   }, [rows]);
 
   const scrollToId = (id: string) =>
-    window.setTimeout(
-      () =>
-        document
-          .getElementById(id)
-          ?.scrollIntoView({ behavior: "smooth", block: "start" }),
-      60,
-    );
+    window.setTimeout(() => {
+      const prefersReduced =
+        reduceMotion || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      document
+        .getElementById(id)
+        ?.scrollIntoView({ behavior: prefersReduced ? "auto" : "smooth", block: "start" });
+    }, 60);
 
   const handleCreated = (link: ShortenedLink) => {
     setNotice("");
     setView("overview");
     setSelectedId(link.id);
     account.reload();
+    usageResource.reload();
   };
 
   const viewAnalytics = (id: number) => {
@@ -312,6 +309,7 @@ function DashboardBody({ user }: { user: UserProfile }) {
     setFormVersion((n) => n + 1);
     setNotice(message);
     account.reload();
+    usageResource.reload();
   };
 
   return (
@@ -320,7 +318,7 @@ function DashboardBody({ user }: { user: UserProfile }) {
         user={user}
         view={view}
         onNavigate={setView}
-        summary={summary}
+        quota={quota}
         onUpgrade={() => openUpgrade("plan")}
         onSignOut={() => void signOut()}
       />
@@ -339,7 +337,15 @@ function DashboardBody({ user }: { user: UserProfile }) {
         {user.role === "ADMIN" && <Link href="/admin" className="block rounded-xl bg-sidebar p-3 text-center text-sm text-white lg:hidden">Administration</Link>}
         {planError && <Failure error={planError} retry={reloadPlan} />}
         {account.error && <Failure error={account.error} retry={account.reload} />}
-        {view === "links" && <MyLinks onChange={() => setNotice("")} onAnalytics={viewAnalytics} />}
+        {view === "links" && (
+          <MyLinks
+            onChange={() => {
+              setNotice("");
+              usageResource.reload();
+            }}
+            onAnalytics={viewAnalytics}
+          />
+        )}
         {view === "overview" && notice && <p role="status" className={cn(LIGHT_CARD, "text-sm")}>{notice}</p>}
         {view === "overview" && rowsError && (
           <Failure error={`Partial analytics: ${totals.covered} of ${links.length} links. Trends and ranking include available links only. ${rowsError}`} retry={analytics.reload} />
@@ -401,11 +407,11 @@ function DashboardBody({ user }: { user: UserProfile }) {
                     <motion.div
                       key="analytics"
                       id="analytics-section"
-                      initial={{ opacity: 0, height: 0, y: 8 }}
-                      animate={{ opacity: 1, height: "auto", y: 0 }}
-                      exit={{ opacity: 0, height: 0, y: 8 }}
-                      transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-                      className="scroll-mt-28 space-y-4 overflow-hidden"
+                      initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
+                      transition={{ duration: reduceMotion ? 0 : 0.26, ease: [0.22, 1, 0.36, 1] }}
+                      className="scroll-mt-28 space-y-4"
                     >
                 {selected && (
                   <SelectedLinkStrip
@@ -443,6 +449,7 @@ function DashboardBody({ user }: { user: UserProfile }) {
                   <PlanUsageCard
                     user={user}
                     summary={summary}
+                    quota={quota}
                     onUpgrade={() => openUpgrade("plan")}
                   />
                 </div>
@@ -501,21 +508,17 @@ function Sidebar({
   user,
   view,
   onNavigate,
-  summary,
+  quota,
   onUpgrade,
   onSignOut,
 }: {
   user: UserProfile;
   view: View;
   onNavigate: (view: View) => void;
-  summary: UsageSummary | null;
+  quota: QuotaState | null;
   onUpgrade: () => void;
   onSignOut: () => void;
 }) {
-  const usedPct = summary
-    ? Math.min(100, (summary.totalLinks / Math.max(1, summary.maxLinks)) * 100)
-    : 0;
-
   return (
     <aside className="hidden h-full rounded-workspace bg-gradient-to-b from-sidebar via-sidebar-mid to-sidebar-end p-5 text-white shadow-[0_24px_55px_-20px_rgba(10,6,35,0.65)] lg:flex lg:flex-col">
       <div className="flex items-center gap-2.5 pb-4">
@@ -561,35 +564,52 @@ function Sidebar({
         )}
       </nav>
 
-      {summary && (
+      {quota && (
         <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.04] p-3.5">
           <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-white/50">
             Links used
           </p>
-          <p className="mt-1 text-sm font-semibold">
-            {summary.totalLinks}
-            <span className="text-white/50"> / {summary.maxLinks < 0 ? "Unlimited" : summary.maxLinks}</span>
+          <p className={cn("mt-1 text-sm font-semibold", !quota.unlimited && "code-numeric")}>
+            {quota.unlimited ? (
+              "Unlimited links"
+            ) : (
+              <>
+                {quota.used}
+                <span className="text-white/50"> / {quota.limit}</span>
+              </>
+            )}
           </p>
-          {summary.maxLinks > 0 && <div
-            role="progressbar"
-            aria-valuemin={0}
-            aria-valuemax={summary.maxLinks}
-            aria-valuenow={summary.totalLinks}
-            aria-label={`${summary.totalLinks} of ${summary.maxLinks} links used`}
-            className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10"
-          >
+          {!quota.unlimited && (
             <div
-              className="h-full rounded-full bg-gradient-to-r from-brand to-glow transition-[width] duration-500"
-              style={{ width: `${usedPct}%` }}
-            />
-          </div>}
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={quota.limit}
+              aria-valuenow={quota.used}
+              aria-label={`${quota.used} of ${quota.limit} links used`}
+              className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10"
+            >
+              <div
+                className="h-full w-full origin-left rounded-full bg-gradient-to-r from-brand to-glow transition-transform duration-300"
+                style={{ transform: `scaleX(${quota.ratio})` }}
+              />
+            </div>
+          )}
+          {quota.status === "exhausted" && (
+            <p className="mt-2 flex items-start gap-1.5 text-[11px] font-medium leading-snug text-rose-200">
+              <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+              <span>{quota.message}</span>
+            </p>
+          )}
+          {quota.status === "last" && (
+            <p className="mt-2 text-[11px] font-medium text-amber-200">{quota.message}</p>
+          )}
           {user.planTier !== "PAID" && (
             <button
               type="button"
               onClick={onUpgrade}
-              className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-brand to-glow px-3 py-2 text-[12px] font-medium text-white shadow-[0_10px_22px_-8px_rgba(217,70,239,0.7)] transition-all hover:-translate-y-0.5 hover:opacity-90"
+              className="mt-3 inline-flex w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-gradient-to-r from-brand to-glow px-3 py-2 text-[12px] font-medium text-white shadow-[0_10px_22px_-8px_rgba(217,70,239,0.7)] transition-opacity hover:opacity-90"
             >
-              <Sparkles className="size-3.5" aria-hidden="true" />
+              <Sparkles className="size-3.5 shrink-0" aria-hidden="true" />
               Upgrade plan
             </button>
           )}
@@ -754,17 +774,17 @@ function StatCards({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 min-[380px]:grid-cols-2">
       {stats.map((stat) => {
         const Icon = stat.icon;
         return (
-          <div key={stat.label} className={cn(LIGHT_CARD, "flex items-center gap-3")}>
+          <div key={stat.label} className={cn(LIGHT_CARD, "flex min-w-0 items-center gap-3")}>
             <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl", stat.tile)}>
               <Icon className="size-[18px]" aria-hidden="true" />
             </span>
             <div className="min-w-0">
               <p className="text-[12px] text-workspace-muted">{stat.label}</p>
-              <p className="mt-0.5 flex items-center gap-1.5 text-[22px] font-bold leading-tight tracking-tight text-workspace-ink">
+              <p className="code-numeric mt-0.5 flex items-center gap-1.5 text-[22px] font-bold leading-tight tracking-tight text-workspace-ink">
                 {stat.value}
                 {stat.trend && (
                   <TrendingUp className="size-4 text-emerald-500" aria-hidden="true" />
@@ -778,8 +798,8 @@ function StatCards({
 
       {/* All-links trend fills the column under the info cards. */}
       <div className={LIGHT_CARD}>
-        <div className="flex items-start justify-between gap-3">
-          <div>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
             <p className="text-[13px] font-semibold text-workspace-ink">Clicks trend</p>
             <p className="mt-0.5 text-[11px] text-workspace-muted">
               {totals.covered === summary.totalLinks ? "All links" : "Available links"} · last {days} days
@@ -790,7 +810,7 @@ function StatCards({
               <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-workspace-muted">
                 Visits
               </p>
-              <p className="text-[17px] font-bold leading-tight text-workspace-ink">
+              <p className="code-numeric text-[17px] font-bold leading-tight text-workspace-ink">
                 {loading || !totals.covered ? "—" : totals.clicks.toLocaleString()}
               </p>
             </div>
@@ -798,7 +818,7 @@ function StatCards({
               <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-workspace-muted">
                 Links
               </p>
-              <p className="text-[17px] font-bold leading-tight text-workspace-ink">
+              <p className="code-numeric text-[17px] font-bold leading-tight text-workspace-ink">
                 {loading ? "—" : `${totals.covered}/${summary.totalLinks}`}
               </p>
             </div>
@@ -879,13 +899,13 @@ function ChartCard({
               href={link.shortUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="truncate text-[16px] font-semibold tracking-tight transition-colors hover:text-brand focus-visible:text-brand"
+              className="code-numeric min-w-0 wrap-anywhere text-[16px] font-semibold tracking-tight transition-colors hover:text-brand focus-visible:text-brand sm:truncate"
             >
               {prettyShortUrl(link)}
             </a>
             <StatusBadge status={link.effectiveStatus} />
           </div>
-          <p className={`mt-1 truncate text-[13px] ${SOFT_TEXT}`} title={link.destinationUrl}>
+          <p className={`mt-1 wrap-anywhere text-[13px] ${SOFT_TEXT} sm:truncate`} title={link.destinationUrl}>
             {link.destinationUrl}
           </p>
           <p className="mt-1.5 flex flex-wrap items-center gap-x-3 text-[12px] text-workspace-muted">
@@ -971,7 +991,7 @@ function Metric({ label, value }: { label: string; value: number }) {
   return (
     <div className="text-right">
       <p className="text-[10px] font-medium uppercase tracking-[0.14em] text-workspace-muted">{label}</p>
-      <p className="text-lg font-semibold tracking-tight">{value.toLocaleString()}</p>
+      <p className="code-numeric text-lg font-semibold tracking-tight">{value.toLocaleString()}</p>
     </div>
   );
 }
@@ -1021,21 +1041,21 @@ function TopLinks({
                     <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-brand to-glow text-white">
                       <TrendingUp className="size-3.5" aria-hidden="true" />
                     </span>
-                    <span className="min-w-0 flex-1 truncate text-[13px] font-medium">
+                    <span className="code-numeric min-w-0 flex-1 truncate text-[13px] font-medium">
                       {prettyShortUrl(link)}
                     </span>
-                    <span className="shrink-0 text-[13px] font-semibold tabular-nums">
+                    <span className="code-numeric shrink-0 text-[13px] font-semibold">
                       {loading ? "—" : clicks.toLocaleString()}
                     </span>
                   </span>
                   <span className="mt-2 flex items-center gap-2">
                     <span className="h-1 flex-1 overflow-hidden rounded-full bg-workspace-line">
                       <span
-                        className="block h-full rounded-full bg-gradient-to-r from-brand to-glow transition-[width] duration-500"
-                        style={{ width: `${(clicks / peak) * 100}%` }}
+                        className="block h-full w-full origin-left rounded-full bg-gradient-to-r from-brand to-glow transition-transform duration-300"
+                        style={{ transform: `scaleX(${Math.min(1, clicks / peak)})` }}
                       />
                     </span>
-                    <span className={`w-8 shrink-0 text-right text-[11px] tabular-nums ${SOFT_TEXT}`}>
+                    <span className={`code-numeric w-10 shrink-0 text-right text-[11px] ${SOFT_TEXT}`}>
                       {loading ? "" : `${share}%`}
                     </span>
                   </span>
@@ -1179,7 +1199,7 @@ function CreateLinkCard({ onCreated }: { onCreated: (link: ShortenedLink) => voi
               </span>
               Your short link is ready
             </p>
-            <p aria-live="polite" className="mt-2 break-all text-[18px] font-semibold tracking-tight text-workspace-ink">
+            <p aria-live="polite" className="code-numeric mt-2 wrap-anywhere text-[18px] font-semibold tracking-tight text-workspace-ink">
               <a href={result.shortUrl} target="_blank" rel="noreferrer" className="hover:underline focus-visible:underline">{stripProtocol(result.shortUrl)}</a>
             </p>
             <p className={`mt-0.5 truncate text-[12px] ${SOFT_TEXT}`} title={result.destinationUrl}>
@@ -1247,7 +1267,7 @@ function CreateLinkCard({ onCreated }: { onCreated: (link: ShortenedLink) => voi
               spellCheck={false}
               aria-invalid={Boolean(error)}
               disabled={phase === "loading"}
-              className="workspace-field h-10 w-full pl-10 pr-3.5 outline-none transition-colors focus:ring-2 disabled:opacity-50"
+              className="workspace-field h-10 w-full pl-10 pr-3.5 transition-colors disabled:opacity-50"
             />
           </div>
           {error && (
@@ -1314,7 +1334,7 @@ function ExpiringSoonCard({ links, now }: { links: ShortenedLink[]; now: number 
                 className="flex items-center gap-3 rounded-workspace border border-workspace-line bg-white/55 px-2 py-3 backdrop-blur-sm"
               >
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13px] font-medium">
+                  <span className="code-numeric block truncate text-[13px] font-medium">
                     {prettyShortUrl(link)}
                   </span>
                   <span className={`block truncate text-[11px] ${SOFT_TEXT}`}>
@@ -1327,7 +1347,7 @@ function ExpiringSoonCard({ links, now }: { links: ShortenedLink[]; now: number 
                 </span>
                 <span
                   className={cn(
-                    "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums",
+                    "code-numeric inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold",
                     left.urgent
                       ? "bg-rose-50 text-rose-600"
                       : left.soon
@@ -1335,6 +1355,7 @@ function ExpiringSoonCard({ links, now }: { links: ShortenedLink[]; now: number 
                         : "bg-workspace-soft/70 text-workspace-muted",
                   )}
                 >
+                  <Clock className="size-3" aria-hidden="true" />
                   {left.label}
                 </span>
               </li>
@@ -1349,29 +1370,30 @@ function ExpiringSoonCard({ links, now }: { links: ShortenedLink[]; now: number 
 function PlanUsageCard({
   user,
   summary,
+  quota,
   onUpgrade,
 }: {
   user: UserProfile;
   summary: UsageSummary | null;
+  quota: QuotaState | null;
   onUpgrade: () => void;
 }) {
   const isPaid = user.planTier === "PAID";
-  const usedPct = summary
-    ? Math.min(100, (summary.totalLinks / Math.max(1, summary.maxLinks)) * 100)
-    : 0;
 
   return (
     <section aria-labelledby="plan-heading" className={cn(LIGHT_CARD, "h-full")}>
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-brand to-glow text-white shadow-[0_10px_22px_-8px_rgba(217,70,239,0.7)]">
           <Sparkles className="size-5" aria-hidden="true" />
         </span>
-        <div>
+        <div className="min-w-0">
           <h2 id="plan-heading" className="text-[16px] font-semibold tracking-tight">
             Plan &amp; usage
           </h2>
           <p className={`text-[12px] ${SOFT_TEXT}`}>
-            {isPaid ? "Paid plan — thank you!" : "Free plan limits."}
+            {isPaid
+              ? "Paid plan — thank you!"
+              : "Free plan limits. Upgrade for custom aliases & breakdowns."}
           </p>
         </div>
         <span
@@ -1386,36 +1408,50 @@ function PlanUsageCard({
         </span>
       </div>
 
-      {summary && (
-        <>
-          <div className="mt-4">
-            <div className="flex items-baseline justify-between text-[13px]">
-              <span className="font-medium">Links used</span>
-              <span className={SOFT_TEXT}>
-                {summary.totalLinks} of {summary.maxLinks < 0 ? "Unlimited" : summary.maxLinks}
-              </span>
-            </div>
-            {summary.maxLinks > 0 && <div
+      {quota && (
+        <div className="mt-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 text-[13px]">
+            <span className="font-medium">Links used</span>
+            <span className={cn(!quota.unlimited && "code-numeric", SOFT_TEXT)}>
+              {quota.unlimited ? "Unlimited links" : `${quota.used} of ${quota.limit}`}
+            </span>
+          </div>
+          {!quota.unlimited && (
+            <div
               role="progressbar"
               aria-valuemin={0}
-              aria-valuemax={summary.maxLinks}
-              aria-valuenow={summary.totalLinks}
-              aria-label={`${summary.totalLinks} of ${summary.maxLinks} links used`}
+              aria-valuemax={quota.limit}
+              aria-valuenow={quota.used}
+              aria-label={`${quota.used} of ${quota.limit} links used`}
               className="mt-1.5 h-2 overflow-hidden rounded-full bg-workspace-line"
             >
               <div
-                className="h-full rounded-full bg-gradient-to-r from-brand to-glow transition-[width] duration-500"
-                style={{ width: `${usedPct}%` }}
+                className="h-full w-full origin-left rounded-full bg-gradient-to-r from-brand to-glow transition-transform duration-300"
+                style={{ transform: `scaleX(${quota.ratio})` }}
               />
-            </div>}
-          </div>
+            </div>
+          )}
+          {quota.status === "exhausted" && (
+            <p
+              role="alert"
+              className="mt-2.5 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[12px] font-medium text-rose-700"
+            >
+              <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              <span>{quota.message}</span>
+            </p>
+          )}
+          {quota.status === "last" && (
+            <p className="mt-2 text-[12px] font-medium text-amber-700">{quota.message}</p>
+          )}
+        </div>
+      )}
 
-          <dl className="mt-4 grid grid-cols-3 gap-2 text-center">
-            <PlanFigure label="Created (30d)" value={summary.createdLast30Days} />
-            <PlanFigure label="Aliases" value={summary.customAliases} />
-            <PlanFigure label="Expired" value={summary.expiredLinks} />
-          </dl>
-        </>
+      {summary && (
+        <dl className="mt-4 grid grid-cols-3 gap-2 text-center">
+          <PlanFigure label="Created (30d)" value={summary.createdLast30Days} />
+          <PlanFigure label="Aliases" value={summary.customAliases} />
+          <PlanFigure label="Expired" value={summary.expiredLinks} />
+        </dl>
       )}
 
       {isPaid ? (
@@ -1426,7 +1462,7 @@ function PlanUsageCard({
       ) : (
         <Button variant="gradient" className="mt-4 w-full" onClick={onUpgrade}>
           <Sparkles className="size-4" aria-hidden="true" />
-          Upgrade for aliases &amp; breakdowns
+          Upgrade plan
         </Button>
       )}
     </section>
@@ -1435,8 +1471,8 @@ function PlanUsageCard({
 
 function PlanFigure({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-xl border border-workspace-line bg-white/55 px-2 py-2.5 backdrop-blur-sm">
-      <dd className="text-lg font-semibold tracking-tight tabular-nums">{value}</dd>
+    <div className="min-w-0 rounded-xl border border-workspace-line bg-white/55 px-2 py-2.5 backdrop-blur-sm">
+      <dd className="code-numeric text-lg font-semibold tracking-tight">{value}</dd>
       <dt className="mt-0.5 truncate text-[11px] text-workspace-muted">{label}</dt>
     </div>
   );
@@ -1525,14 +1561,14 @@ function LinkList({
             placeholder="Search links…"
             aria-label="Search links"
             spellCheck={false}
-            className="workspace-field h-9 w-full pl-9 pr-3 outline-none transition-colors focus:ring-2"
+            className="workspace-field h-9 w-full pl-9 pr-3 transition-colors"
           />
         </div>
       </div>
 
       {copyFailed && <p role="alert" className="mt-2 shrink-0 text-sm text-rose-700">Clipboard blocked. Open link details to copy the URL manually.</p>}
       {filtered.length === 0 ? (
-        <p className={`mt-4 flex flex-1 items-center justify-center rounded-2xl border border-dashed border-workspace-line px-4 py-6 text-center text-[13px] ${SOFT_TEXT}`}>
+        <p className={`mt-4 flex flex-1 items-center justify-center rounded-2xl border border-dashed border-workspace-line px-4 py-6 text-center text-[13px] wrap-anywhere ${SOFT_TEXT}`}>
           {links.length === 0
             ? "No links yet — create your first one above."
             : `No links match “${query.trim()}”.`}
@@ -1541,7 +1577,7 @@ function LinkList({
         <div className="-mx-2 mt-3 flex min-h-0 flex-col xl:flex-1">
           <ul
             className={cn(
-              "min-h-0 space-y-2 py-1.5 xl:flex-1 xl:overflow-y-auto",
+              "link-list-scroll min-h-0 space-y-2 py-1.5 pr-1.5 xl:flex-1 xl:overflow-y-auto",
               showAll && "max-h-[320px] overflow-y-auto xl:max-h-none",
             )}
           >
@@ -1562,8 +1598,8 @@ function LinkList({
                   aria-pressed={active}
                   className="min-w-0 flex-1 text-left"
                 >
-                  <span className="flex items-center gap-2">
-                    <span className="min-w-0 truncate text-[15px] font-semibold tracking-tight">
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="code-numeric min-w-0 truncate text-[15px] font-semibold tracking-tight">
                       {prettyShortUrl(link)}
                     </span>
                     <StatusBadge status={link.effectiveStatus} />
@@ -1582,14 +1618,14 @@ function LinkList({
                       <span className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-workspace-muted">
                         <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap">
                           <MousePointerClick className="size-3.5 text-workspace-muted" aria-hidden="true" />
-                          <strong className="font-semibold text-workspace-ink">
+                          <strong className="code-numeric font-semibold text-workspace-ink">
                             {loading ? "—" : (analytics?.totalClicks ?? "—")}
                           </strong>
                           clicks
                         </span>
                         <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap">
                           <Users className="size-3.5 text-workspace-muted" aria-hidden="true" />
-                          <strong className="font-semibold text-workspace-ink">
+                          <strong className="code-numeric font-semibold text-workspace-ink">
                             {loading ? "—" : (analytics?.uniqueClicks ?? "—")}
                           </strong>
                           unique
@@ -1678,6 +1714,7 @@ function SelectedLinkStrip({
   loading: boolean;
   now: number;
 }) {
+  const reduceMotion = useHydratedReducedMotion();
   const left = timeLeft(link, now);
 
   const cards: {
@@ -1686,6 +1723,7 @@ function SelectedLinkStrip({
     label: string;
     value: string;
     sub: string;
+    numeric?: boolean;
     valueClassName?: string;
   }[] = [
     {
@@ -1694,6 +1732,7 @@ function SelectedLinkStrip({
       label: "Total clicks",
       value: loading ? "—" : (analytics?.totalClicks ?? "—").toLocaleString(),
       sub: `Last ${days} days`,
+      numeric: true,
     },
     {
       icon: Users,
@@ -1701,6 +1740,7 @@ function SelectedLinkStrip({
       label: "Unique visits",
       value: loading ? "—" : (analytics?.uniqueClicks ?? "—").toLocaleString(),
       sub: analytics ? `${analytics.uniqueWindowSeconds / 3600}h visit window` : "Per-link estimate",
+      numeric: true,
     },
     {
       icon: CalendarClock,
@@ -1728,15 +1768,15 @@ function SelectedLinkStrip({
     <motion.section
       key={link.id}
       aria-label="Selected link details"
-      initial={{ opacity: 0, y: 8 }}
+      initial={reduceMotion ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.25, ease: "easeOut" }}
+      transition={{ duration: reduceMotion ? 0 : 0.24, ease: [0.22, 1, 0.36, 1] }}
     >
       <div className="mb-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 px-0.5">
         <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-white/60">
           Selected link
         </p>
-        <p className="min-w-0 truncate text-[13px] font-medium text-white">
+        <p className="code-numeric min-w-0 truncate text-[13px] font-medium text-white">
           {prettyShortUrl(link)}
         </p>
         <StatusBadge status={link.effectiveStatus} />
@@ -1748,7 +1788,7 @@ function SelectedLinkStrip({
           return (
             <div
               key={card.label}
-              className={cn(LIGHT_CARD, "flex items-center gap-3")}
+              className={cn(LIGHT_CARD, "flex min-w-0 items-center gap-3")}
             >
               <span
                 className={cn(
@@ -1762,7 +1802,8 @@ function SelectedLinkStrip({
                 <p className="truncate text-[12px] text-workspace-muted">{card.label}</p>
                 <p
                   className={cn(
-                    "truncate text-[20px] font-bold leading-tight tracking-tight text-workspace-ink",
+                    "text-base font-bold leading-tight tracking-tight text-workspace-ink sm:text-lg",
+                    card.numeric && "code-numeric",
                     card.valueClassName,
                   )}
                   title={card.value}
@@ -1895,7 +1936,7 @@ function AdvancedSection({
             Advanced breakdowns
           </h2>
           <p className="mt-0.5 text-sm text-white/70">
-            {linkLabel ? <>For <span className="font-medium text-white">{linkLabel}</span> · </> : null}
+            {linkLabel ? <>For <span className="code-numeric font-medium text-white">{linkLabel}</span> · </> : null}
             Last {days} days
           </p>
         </div>
@@ -1955,14 +1996,14 @@ function BreakdownCard({
                 <span className="truncate text-[13px] text-workspace-ink/80" title={entry.value}>
                   {entry.value}
                 </span>
-                <span className="shrink-0 text-[12px] text-workspace-muted tabular-nums">
+                <span className="code-numeric shrink-0 text-[12px] text-workspace-muted">
                   {entry.clicks.toLocaleString()}
                 </span>
               </div>
               <div className="mt-1 h-1 overflow-hidden rounded-full bg-workspace-line">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-brand to-brand-soft"
-                  style={{ width: `${(entry.clicks / peak) * 100}%` }}
+                  className="h-full w-full origin-left rounded-full bg-gradient-to-r from-brand to-brand-soft transition-transform duration-300"
+                  style={{ transform: `scaleX(${Math.min(1, entry.clicks / peak)})` }}
                 />
               </div>
             </li>

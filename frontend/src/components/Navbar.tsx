@@ -3,12 +3,13 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, LayoutDashboard, LogOut, Menu, ShieldCheck, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/components/AuthProvider";
 import type { UserProfile } from "@/services/api";
+import { useHydratedReducedMotion } from "@/lib/useHydratedReducedMotion";
 import { cn } from "@/lib/utils";
 
 interface NavItem {
@@ -76,7 +77,7 @@ export function ProfileMenu({ user, onSignOut, compact = false }: {
   compact?: boolean;
 }) {
   const [open, setOpen] = React.useState(false);
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useHydratedReducedMotion();
   const pathname = usePathname();
   const wrapRef = React.useRef<HTMLDivElement>(null);
 
@@ -108,7 +109,7 @@ export function ProfileMenu({ user, onSignOut, compact = false }: {
   }
 
   return (
-    <div ref={wrapRef} className="relative">
+    <div ref={wrapRef} className="relative min-w-0">
       <button
         type="button"
         aria-label={`Account menu for ${user.displayName || user.email}`}
@@ -117,9 +118,9 @@ export function ProfileMenu({ user, onSignOut, compact = false }: {
         aria-haspopup="true"
         aria-controls="profile-menu"
         className={cn(
-          "group flex max-w-[14rem] cursor-pointer items-center gap-2 rounded-full border py-1 pl-1 pr-2.5",
-          compact && "max-w-44 max-sm:pr-1",
-          "transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-soft",
+          "group flex max-w-[14rem] min-w-0 cursor-pointer items-center gap-2 rounded-full border py-1 pl-1 pr-2.5",
+          compact && "max-w-[min(11rem,calc(100vw-8.5rem))] max-sm:pr-1",
+          "transition-colors duration-200",
           open
             ? "border-white/25 bg-white/[0.09]"
             : "border-hairline bg-white/[0.04] hover:border-white/20 hover:bg-white/[0.08] focus-visible:border-white/20 focus-visible:bg-white/[0.08]",
@@ -131,13 +132,13 @@ export function ProfileMenu({ user, onSignOut, compact = false }: {
         >
           {initialsOf(user)}
         </span>
-        <span title={user.email} className={cn("truncate text-[13px] font-medium text-paper", compact && "max-sm:hidden")}>
+        <span title={user.email} className={cn("min-w-0 truncate text-[13px] font-medium text-paper", compact && "max-sm:hidden")}>
           {user.displayName || user.email}
         </span>
         <ChevronDown
           aria-hidden="true"
           className={cn(
-            "size-3.5 shrink-0 text-muted transition-all duration-300 group-hover:text-paper group-focus-visible:text-paper",
+            "size-3.5 shrink-0 text-muted transition-[rotate,color] duration-200 group-hover:text-paper group-focus-visible:text-paper",
             compact && "max-sm:hidden",
             open && "rotate-180 text-paper",
           )}
@@ -153,13 +154,13 @@ export function ProfileMenu({ user, onSignOut, compact = false }: {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.98 }}
             transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-            className="absolute right-0 top-[calc(100%+0.75rem)] w-60 origin-top-right rounded-2xl border border-hairline bg-ink/95 p-1.5 shadow-profile backdrop-blur-xl"
+            className="absolute right-0 top-[calc(100%+0.75rem)] w-60 max-w-[calc(100vw-2rem)] origin-top-right rounded-2xl border border-hairline bg-ink/95 p-1.5 shadow-profile backdrop-blur-xl"
           >
             <div className="border-b border-hairline px-3 pb-2.5 pt-1.5">
-              <p className="truncate text-[13px] font-medium text-paper">
+              <p className="truncate text-[13px] font-medium text-paper wrap-anywhere">
                 {user.displayName || user.email}
               </p>
-              <p className="mt-0.5 truncate text-[11px] text-muted">{user.email}</p>
+              <p className="mt-0.5 truncate text-[11px] text-muted wrap-anywhere">{user.email}</p>
             </div>
 
             <Link
@@ -205,7 +206,7 @@ export function ProfileMenu({ user, onSignOut, compact = false }: {
 export default function Navbar() {
   const [scrolled, setScrolled] = React.useState(false);
   const [open, setOpen] = React.useState(false);
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useHydratedReducedMotion();
   const { status, user, openAuth, signOut } = useAuth();
 
   const pathname = usePathname();
@@ -307,11 +308,14 @@ export default function Navbar() {
         {open && (
           <motion.div
             id="mobile-menu"
-            initial={reduceMotion ? false : { opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
-            transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-            className="overflow-hidden border-t border-hairline bg-ink/95 backdrop-blur-xl lg:hidden"
+            initial={reduceMotion ? false : { opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
+            transition={{
+              duration: reduceMotion ? 0 : 0.24,
+              ease: [0.22, 1, 0.36, 1],
+            }}
+            className="border-t border-hairline bg-ink/95 backdrop-blur-xl lg:hidden"
           >
             <div className="page-shell py-6">
               <ul className="flex flex-col gap-1">

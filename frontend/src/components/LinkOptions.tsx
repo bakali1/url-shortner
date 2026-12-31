@@ -53,11 +53,11 @@ export default function LinkOptions({
     <div
       className={`grid min-w-0 gap-4 text-[13px] ${link ? "" : light ? "mt-3 sm:grid-cols-2 xl:grid-cols-3" : "mt-3"}`}
     >
-      <label className="min-w-0">
-        Custom alias · {SHORT_DOMAIN}/
+      <label className="min-w-0 wrap-anywhere">
+        Custom alias · <span className="code-numeric">{SHORT_DOMAIN}/</span>
         <input
           name="alias"
-          className={input}
+          className={`${input} code-numeric`}
           disabled={!features?.customAliases}
           placeholder={features?.customAliases ? "Optional" : "Locked"}
           defaultValue={link?.shortCode}

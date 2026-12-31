@@ -1,10 +1,11 @@
 "use client";
 
 import * as React from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
 
 import UrlShortener from "@/components/UrlShortener";
 import HeroIllustration from "@/components/HeroIllustration";
+import { useHydratedReducedMotion } from "@/lib/useHydratedReducedMotion";
 
 const HEADLINE = ["Long URLs.", "Short links.", "Big impact."];
 
@@ -14,21 +15,27 @@ const HEADLINE = ["Long URLs.", "Short links.", "Big impact."];
  * first, the artwork follows.
  */
 export default function Hero() {
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useHydratedReducedMotion();
 
   const container = {
     hidden: {},
     show: {
-      transition: { staggerChildren: reduceMotion ? 0 : 0.09, delayChildren: 0.05 },
+      transition: {
+        staggerChildren: reduceMotion ? 0 : 0.09,
+        delayChildren: reduceMotion ? 0 : 0.05,
+      },
     },
   };
 
   const item = {
-    hidden: reduceMotion ? { opacity: 0 } : { opacity: 0, y: 22 },
+    hidden: reduceMotion ? { opacity: 1 } : { opacity: 0, y: 22 },
     show: {
       opacity: 1,
       y: 0,
-      transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] as const },
+      transition: {
+        duration: reduceMotion ? 0 : 0.7,
+        ease: [0.22, 1, 0.36, 1] as const,
+      },
     },
   };
 
@@ -74,13 +81,13 @@ export default function Hero() {
         variants={container}
         initial="hidden"
         animate="show"
-        className="page-shell grid items-center gap-12 pb-20 pt-32 sm:pt-36 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-8 lg:pb-28 lg:pt-40"
+        className="page-shell grid min-h-svh items-center gap-12 pb-20 pt-32 sm:pt-36 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-8 lg:pb-28 lg:pt-40"
       >
         {/* Left: copy + shortener */}
         <div className="relative z-10 max-w-[640px]">
           <motion.h1
             variants={item}
-            className="text-[42px] font-semibold leading-[1.03] tracking-[-0.035em] text-paper sm:text-[58px] lg:text-[64px]"
+            className="motion-reveal-safe text-[42px] font-semibold leading-[1.03] tracking-[-0.035em] text-paper sm:text-[58px] lg:text-[64px]"
           >
             {HEADLINE.map((line, index) => (
               <span key={line} className="block">
@@ -95,14 +102,14 @@ export default function Hero() {
 
           <motion.p
             variants={item}
-            className="mt-5 max-w-[540px] text-[15px] leading-relaxed text-muted sm:text-base"
+            className="motion-reveal-safe mt-5 max-w-[540px] text-[15px] leading-relaxed text-muted sm:text-base"
           >
             Turn long, unwieldy URLs into short, memorable links — then watch
             every click roll in. Custom aliases, click analytics and QR
             codes, all in one elegant workspace.
           </motion.p>
 
-          <motion.div variants={item} className="mt-8">
+          <motion.div variants={item} className="motion-reveal-safe mt-8">
             <UrlShortener />
           </motion.div>
         </div>
@@ -110,7 +117,7 @@ export default function Hero() {
         {/* Right: floating 3D illustration */}
         <motion.div
           variants={item}
-          className="relative lg:-mr-4"
+          className="motion-reveal-safe relative lg:-mr-4"
           aria-label="Product illustration"
         >
           <HeroIllustration />

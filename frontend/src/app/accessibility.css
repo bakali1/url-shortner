@@ -1,0 +1,86 @@
+/* ---------------------------------------------------------------------------
+   Engineering, accessibility, typography & overflow polish (PR B)
+   Imported after globals.css so globals.css remains untouched by PR B.
+   --------------------------------------------------------------------------- */
+
+:root {
+  /* Crisp keyboard focus ring on dark marketing, admin, and modal surfaces. */
+  --focus-ring: #c084fc;
+}
+
+.workspace-card,
+[role="dialog"].from-workspace-start.to-workspace-end {
+  /* High-contrast keyboard focus ring on pearl-lavender light surfaces
+     (dashboard cards and the light upgrade dialog). */
+  --focus-ring: #6d28d9;
+}
+
+@layer base {
+  /* Use clip instead of hidden so sticky/fixed layouts stay intact without
+     masking genuine overflow bugs inside nested containers. */
+  html,
+  body {
+    overflow-x: clip;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 3px;
+  }
+}
+
+/* Override Tailwind v4 utility focus-visible classes (such as shared Button's
+   focus-visible:outline-brand-soft and focus-visible:outline-offset-2) on
+   light surfaces so every interactive control inside .workspace-card and the
+   light upgrade dialog keeps the high-contrast #6d28d9 ring at 3px offset. */
+:is(.workspace-card, [role="dialog"].from-workspace-start.to-workspace-end) :focus-visible,
+:is(.workspace-card, [role="dialog"].from-workspace-start.to-workspace-end):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 2px solid Highlight !important;
+    outline-offset: 2px !important;
+  }
+}
+
+@layer components {
+  /* Verified monospace font for short codes, IDs, OTPs, aliases, and key
+     numeric readouts with slashed zero + tabular digit advances. */
+  .code-numeric {
+    font-family: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo,
+      Monaco, Consolas, "Liberation Mono", monospace;
+    font-variant-numeric: slashed-zero tabular-nums;
+    font-feature-settings: "zero" 1, "tnum" 1;
+  }
+
+  .wrap-anywhere {
+    overflow-wrap: anywhere;
+  }
+
+  .link-list-scroll {
+    scrollbar-gutter: stable;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
+  .animate-float-soft,
+  .animate-aurora,
+  .animate-pulse-glow,
+  .animate-sheen {
+    animation: none !important;
+  }
+
+  /* Guarantee immediate first-paint visibility for SSR-rendered Framer Motion
+     elements when reduced motion is enabled before JS hydration completes. */
+  .motion-reveal-safe {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

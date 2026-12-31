@@ -88,7 +88,7 @@ function Filters({
           name="value"
           aria-label="Actor ID"
           placeholder="Actor ID"
-          className={field}
+          className={`${field} code-numeric`}
           inputMode="numeric"
           pattern="[1-9][0-9]*"
           maxLength={19}
@@ -140,7 +140,7 @@ function Table<K extends keyof AdminRows>({
     <section className={glass}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-semibold">
-          {title} {data && `· ${data.total.toLocaleString()}`}
+          {title} {data && <span className="code-numeric">· {data.total.toLocaleString()}</span>}
         </h2>
         <Filters
           section={section}
@@ -163,39 +163,68 @@ function Table<K extends keyof AdminRows>({
           {!data.items.length ? (
             <p>No entries found.</p>
           ) : (
-            <div
-              className="overflow-x-auto rounded-xl border border-white/60"
-              tabIndex={0}
-              role="region"
-              aria-label={title}
-            >
-              <table className="w-full min-w-[660px] text-left text-sm">
-                <caption className="sr-only">{title}</caption>
-                <thead className="bg-white/60 text-[#5b4779]">
-                  <tr>
-                    {headings.map((heading) => (
-                      <th key={heading} scope="col" className="p-3 font-medium">
-                        {heading}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-purple-300/40 bg-white/30">
-                  {data.items.map((row) => (
-                    <tr key={row.id} className="hover:bg-white/40">
-                      {cells(row, setChange).map((cell, i) => (
-                        <td
-                          key={headings[i]}
-                          className="max-w-64 break-words p-3 align-top [overflow-wrap:anywhere]"
-                        >
-                          {cell}
-                        </td>
+            <>
+              {/* Mobile stacked cards below md: zero sideways scrolling */}
+              <ul className="space-y-3 md:hidden" aria-label={title}>
+                {data.items.map((row) => {
+                  const rowCells = cells(row, setChange);
+                  return (
+                    <li
+                      key={row.id}
+                      className="min-w-0 rounded-xl border border-white/60 bg-white/45 p-3.5 text-sm backdrop-blur-sm"
+                    >
+                      <dl className="space-y-2.5">
+                        {headings.map((heading, i) => (
+                          <div key={heading} className="min-w-0">
+                            <dt className="text-[11px] font-semibold uppercase tracking-[0.08em] text-workspace-muted">
+                              {heading}
+                            </dt>
+                            <dd className="mt-0.5 min-w-0 wrap-anywhere text-workspace-ink">
+                              {rowCells[i]}
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </li>
+                  );
+                })}
+              </ul>
+
+              {/* Desktop semantic table at md+ */}
+              <div
+                className="hidden overflow-x-auto rounded-xl border border-white/60 md:block"
+                tabIndex={0}
+                role="region"
+                aria-label={title}
+              >
+                <table className="w-full min-w-[660px] text-left text-sm">
+                  <caption className="sr-only">{title}</caption>
+                  <thead className="bg-white/60 text-workspace-muted">
+                    <tr>
+                      {headings.map((heading) => (
+                        <th key={heading} scope="col" className="p-3 font-medium">
+                          {heading}
+                        </th>
                       ))}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-workspace-line bg-white/30">
+                    {data.items.map((row) => (
+                      <tr key={row.id} className="hover:bg-white/40">
+                        {cells(row, setChange).map((cell, i) => (
+                          <td
+                            key={headings[i]}
+                            className="max-w-64 break-words p-3 align-top wrap-anywhere"
+                          >
+                            {cell}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
           <Pagination page={page} pages={data.pages} onPage={setPage} />
         </>
@@ -233,7 +262,7 @@ export function Users() {
         return [
           <div key="account">
             <strong>
-              #{row.id} {row.displayName}
+              <span className="code-numeric">#{row.id}</span> {row.displayName}
             </strong>
             <br />
             {row.email}
@@ -275,13 +304,13 @@ export function Moderation() {
         const url = publicShortUrl(row.shortCode);
         return [
           <div key="url">
-            #{row.id}
+            <span className="code-numeric">#{row.id}</span>
             <br />
-            <a className="text-purple-800 underline" href={url} target="_blank" rel="noreferrer">
+            <a className="code-numeric text-purple-800 underline" href={url} target="_blank" rel="noreferrer">
               {url}
             </a>
           </div>,
-          row.ownerId === null ? "Guest" : `#${row.ownerId}`,
+          row.ownerId === null ? "Guest" : <span key="owner" className="code-numeric">#{row.ownerId}</span>,
           row.destinationUrl,
           row.status,
           <div key="dates">
@@ -328,9 +357,11 @@ function ReportedLink({ report }: { report: AdminRows["reports"] }) {
       </DialogTrigger>
       <DialogContent className="space-y-4 text-sm text-paper">
         <DialogHeader>
-          <DialogTitle>Reported link #{report.linkId}</DialogTitle>
+          <DialogTitle>
+            Reported link <span className="code-numeric">#{report.linkId}</span>
+          </DialogTitle>
           <DialogDescription>
-            Report #{report.id} · {report.reason}
+            Report <span className="code-numeric">#{report.id}</span> · {report.reason}
           </DialogDescription>
         </DialogHeader>
         {error ? (
@@ -340,7 +371,7 @@ function ReportedLink({ report }: { report: AdminRows["reports"] }) {
         ) : (
           <>
             <div className="space-y-2 rounded-xl border border-hairline bg-white/5 p-3">
-              <p className="break-all font-medium">{publicShortUrl(link.shortCode)}</p>
+              <p className="code-numeric wrap-anywhere font-medium">{publicShortUrl(link.shortCode)}</p>
               <p role="status" className="text-brand-soft">
                 {link.status === "BLOCKED" ? "Link blocked" : link.status}
               </p>
@@ -398,7 +429,7 @@ export function Reports() {
       headings={["Report", "Reason & details", "Submitted", "Status", "Actions"]}
       cells={(row, ask) => [
         <div key="link">
-          <p>
+          <p className="code-numeric">
             #{row.id} · Link #{row.linkId}
           </p>
           <ReportedLink report={row} />
@@ -417,7 +448,7 @@ export function Reports() {
           {row.status}
           {row.resolvedAt && (
             <p>
-              {time(row.resolvedAt)} · #{row.resolvedBy}
+              {time(row.resolvedAt)} · <span className="code-numeric">#{row.resolvedBy}</span>
             </p>
           )}
         </div>,
@@ -458,8 +489,10 @@ export function Audit() {
       headings={["Action", "Actor", "Target", "Details", "Time"]}
       cells={(row) => [
         row.action.replaceAll("_", " "),
-        row.actorId === null ? "—" : `#${row.actorId}`,
-        `${row.targetType} ${row.targetId === null ? "" : `#${row.targetId}`}`,
+        row.actorId === null ? "—" : <span key="actor" className="code-numeric">#{row.actorId}</span>,
+        <span key="target" className="code-numeric">
+          {row.targetType} {row.targetId === null ? "" : `#${row.targetId}`}
+        </span>,
         row.details || "—",
         time(row.occurredAt),
       ]}
