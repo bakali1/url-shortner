@@ -119,18 +119,21 @@ export default function Features() {
           <motion.article
             key={feature.title}
             variants={{
-              hidden: reduceMotion ? { opacity: 0 } : { opacity: 0, y: 24 },
+              hidden: reduceMotion ? { opacity: 1 } : { opacity: 0, y: 24 },
               show: {
                 opacity: 1,
                 y: 0,
-                transition: { duration: 0.6, ease: [0.22, 1, 0.36, 1] },
+                transition: {
+                  duration: reduceMotion ? 0 : 0.6,
+                  ease: [0.22, 1, 0.36, 1],
+                },
               },
             }}
             className={cn(
               "group relative flex flex-col overflow-hidden rounded-3xl border border-hairline",
               "bg-gradient-to-br from-white/[0.055] via-white/[0.02] to-white/[0.01]",
-              "p-6 backdrop-blur-xl transition-all duration-500",
-              "hover:-translate-y-1 hover:border-brand/40",
+              "p-6 backdrop-blur-xl transition-[transform,border-color] duration-200",
+              "hover:-translate-y-0.5 hover:border-brand/40",
               "hover:shadow-[0_28px_60px_-30px_rgba(145,71,255,0.75)]",
               feature.span,
             )}
@@ -172,33 +175,34 @@ export default function Features() {
 
 /** Decorative trend bars for the analytics card. */
 function MiniBars() {
+  const reduceMotion = useReducedMotion();
   const heights = [34, 52, 41, 68, 57, 86, 74];
   return (
     <div
       aria-hidden="true"
-      className="relative mt-auto flex items-end gap-2 pt-7"
+      className="relative mt-auto flex h-32 items-end gap-2 pt-7"
     >
       {heights.map((height, index) => (
         <motion.span
           key={index}
-          initial={{ height: 0 }}
-          whileInView={{ height: `${height}%` }}
+          initial={reduceMotion ? false : { scaleY: 0 }}
+          whileInView={{ scaleY: 1 }}
           viewport={{ once: true }}
           transition={{
-            duration: 0.6,
-            delay: 0.06 * index,
+            duration: reduceMotion ? 0 : 0.48,
+            delay: reduceMotion ? 0 : 0.05 * index,
             ease: [0.22, 1, 0.36, 1],
           }}
           className={cn(
-            "flex-1 rounded-t-md bg-gradient-to-t",
+            "origin-bottom flex-1 rounded-t-md bg-gradient-to-t",
             index === heights.length - 1
               ? "from-[#D946EF] to-[#C084FC]"
               : "from-[#9147FF]/45 to-[#C084FC]/70",
           )}
-          style={{ minHeight: 6 }}
+          style={{ height: `${height}%`, minHeight: 6 }}
         />
       ))}
-      <span className="absolute -top-1 right-0 text-[11px] font-semibold text-brand-soft">
+      <span className="code-numeric absolute -top-1 right-0 text-[11px] font-semibold text-brand-soft">
         +12.5%
       </span>
     </div>

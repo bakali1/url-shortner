@@ -1,10 +1,18 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Inter, JetBrains_Mono } from "next/font/google";
 import { MotionConfig } from "framer-motion";
 
 import { AuthProvider } from "@/components/AuthProvider";
+import {
+  BASE_OPEN_GRAPH,
+  BASE_TWITTER,
+  resolveMetadataBase,
+  SITE_DESCRIPTION,
+  SITE_TITLE,
+} from "@/lib/metadata";
 
 import "./globals.css";
+import "./accessibility.css";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -12,11 +20,16 @@ const inter = Inter({
   display: "swap",
 });
 
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-jetbrains-mono",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
-  metadataBase: new URL("https://shortly.app"),
-  title: "Shortly — Long URLs. Short links. Big impact.",
-  description:
-    "Turn long, unwieldy URLs into short, memorable links. Custom aliases, click analytics, QR codes and secure redirects in one elegant workspace.",
+  metadataBase: resolveMetadataBase(),
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
   keywords: [
     "url shortener",
     "short links",
@@ -24,14 +37,8 @@ export const metadata: Metadata = {
     "qr code",
     "custom alias",
   ],
-  openGraph: {
-    title: "Shortly — Long URLs. Short links. Big impact.",
-    description:
-      "Turn long, unwieldy URLs into short, memorable links with analytics, QR codes and custom aliases.",
-    type: "website",
-    locale: "en_US",
-    siteName: "Shortly",
-  },
+  openGraph: BASE_OPEN_GRAPH,
+  twitter: BASE_TWITTER,
 };
 
 export const viewport: Viewport = {
@@ -46,7 +53,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={inter.variable}>
+    <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable}`}>
       <body className="antialiased">
         {/* `reducedMotion="user"` makes every Framer Motion animation honour
             the OS-level "reduce motion" setting; CSS animations are handled

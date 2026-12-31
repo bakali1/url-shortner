@@ -28,11 +28,14 @@ function unavailable(status: number, body: string, code: string) {
     `<!doctype html><html lang="en"><head>
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <title>${title} — Shortly</title><style>
-      body{margin:0;min-height:100dvh;display:grid;place-items:center;font:16px/1.6 Inter,system-ui,sans-serif;
-        background:radial-gradient(ellipse at top,#372163,#0c0b1e 70%);color:#f8f2ff}
-      main{max-width:26rem;margin:1rem;padding:2rem;border:1px solid #ffffff22;border-radius:1.5rem;
-        background:#ffffff09;box-shadow:0 18px 60px #0c0b1e66}
-      a{color:#c084fc}h1{font-size:1.6rem;letter-spacing:-.03em}p{color:#cbc2de}
+      body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;font:16px/1.6 Inter,system-ui,sans-serif;
+        background:radial-gradient(ellipse at top,#372163,#0c0b1e 70%);color:#f8f2ff;overflow-x:clip}
+      main{box-sizing:border-box;width:min(26rem,calc(100% - 2rem));margin:1rem;padding:2rem;border:1px solid #ffffff22;border-radius:1.5rem;
+        background:#ffffff09;box-shadow:0 18px 60px #0c0b1e66;overflow-wrap:anywhere}
+      a{color:#c084fc;border-radius:4px}
+      a:focus-visible{outline:2px solid #c084fc;outline-offset:3px}
+      @media(forced-colors:active){a:focus-visible{outline:2px solid Highlight}}
+      h1{font-size:1.6rem;letter-spacing:-.03em}p{color:#cbc2de}
       strong{font-size:1.25rem;color:#d8b4fe}
     </style></head><body><main><a href="/"><strong>Shortly</strong></a>
     <h1>${title}</h1><p>${message}</p><a href="/report?code=${code}">Report a suspicious link</a>

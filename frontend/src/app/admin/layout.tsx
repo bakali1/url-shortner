@@ -23,7 +23,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     return (
       <>
         <Navbar />
-        <main className="admin-backdrop min-h-dvh bg-cover bg-fixed bg-center pb-16 pt-28">
+        <main className="admin-backdrop min-h-svh bg-cover bg-fixed bg-center pb-16 pt-28">
           <div className="page-shell">
             <GoBackButton />
             <section className="workspace-card mx-auto mt-4 max-w-md space-y-4 p-4 text-center sm:p-5">
@@ -48,7 +48,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     );
 
   return (
-    <div className="min-h-dvh bg-ink bg-[radial-gradient(ellipse_at_68%_0%,#302058,transparent_60%)] text-white">
+    <div className="min-h-svh bg-ink bg-[radial-gradient(ellipse_at_68%_0%,#302058,transparent_60%)] text-white">
       <header className="relative z-20 border-b border-hairline bg-ink/95">
         <div className="page-shell flex flex-wrap items-center justify-between gap-x-3">
           <div className="flex h-16 items-center gap-2.5 min-[1152px]:h-[76px]">

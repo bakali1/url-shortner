@@ -38,8 +38,8 @@ function PasswordGate() {
   return (
     <>
       <form onSubmit={submit} className="space-y-4">
-        <label htmlFor="link-password" className="break-all">
-          Password for /{code}
+        <label htmlFor="link-password" className="wrap-anywhere">
+          Password for <span className="code-numeric">/{code}</span>
         </label>
         <div className="relative mt-2">
           <Input

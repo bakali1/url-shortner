@@ -162,10 +162,10 @@ function VerificationCodeInput({
               aria-label={`Digit ${index + 1} of ${length}`}
               aria-invalid={invalid || undefined}
               className={cn(
-                "h-14 min-w-0 flex-1 rounded-xl border text-center text-xl font-semibold tabular-nums caret-brand-soft transition-all duration-200",
+                "code-numeric h-14 min-w-0 flex-1 rounded-xl border text-center text-xl font-semibold caret-brand-soft transition-colors duration-200",
                 tone === "light"
-                  ? "bg-white text-ink placeholder:text-ink/25 hover:border-ink/20 focus:outline-none focus:ring-2"
-                  : "bg-white/[0.04] text-paper placeholder:text-muted/40 backdrop-blur-md hover:border-white/25 focus:bg-white/[0.06] focus:outline-none focus:ring-2",
+                  ? "[--focus-ring:#6d28d9] bg-white text-ink placeholder:text-ink/25 hover:border-ink/20"
+                  : "[--focus-ring:#c084fc] bg-white/[0.04] text-paper placeholder:text-muted/40 backdrop-blur-md hover:border-white/25 focus:bg-white/[0.06]",
                 filled
                   ? tone === "light"
                     ? "border-brand/50 bg-brand/[0.08] shadow-[0_0_18px_-6px_rgba(145,71,255,0.5)]"
@@ -175,9 +175,9 @@ function VerificationCodeInput({
                     : "border-hairline",
                 invalid
                   ? tone === "light"
-                    ? "border-rose-400 bg-rose-50 focus:border-rose-400 focus:ring-rose-200"
-                    : "border-rose-400/60 bg-rose-500/[0.08] focus:border-rose-400/70 focus:ring-rose-400/30"
-                  : "focus:border-brand/70 focus:ring-brand/30",
+                    ? "border-rose-400 bg-rose-50 focus:border-rose-400"
+                    : "border-rose-400/60 bg-rose-500/[0.08] focus:border-rose-400/70"
+                  : "focus:border-brand/70",
                 "disabled:cursor-not-allowed disabled:opacity-50",
               )}
               placeholder="·"

@@ -19,16 +19,22 @@ export default function Hero() {
   const container = {
     hidden: {},
     show: {
-      transition: { staggerChildren: reduceMotion ? 0 : 0.09, delayChildren: 0.05 },
+      transition: {
+        staggerChildren: reduceMotion ? 0 : 0.09,
+        delayChildren: reduceMotion ? 0 : 0.05,
+      },
     },
   };
 
   const item = {
-    hidden: reduceMotion ? { opacity: 0 } : { opacity: 0, y: 22 },
+    hidden: reduceMotion ? { opacity: 1 } : { opacity: 0, y: 22 },
     show: {
       opacity: 1,
       y: 0,
-      transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] as const },
+      transition: {
+        duration: reduceMotion ? 0 : 0.7,
+        ease: [0.22, 1, 0.36, 1] as const,
+      },
     },
   };
 
@@ -74,7 +80,7 @@ export default function Hero() {
         variants={container}
         initial="hidden"
         animate="show"
-        className="page-shell grid items-center gap-12 pb-20 pt-32 sm:pt-36 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-8 lg:pb-28 lg:pt-40"
+        className="page-shell grid min-h-svh items-center gap-12 pb-20 pt-32 sm:pt-36 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-8 lg:pb-28 lg:pt-40"
       >
         {/* Left: copy + shortener */}
         <div className="relative z-10 max-w-[640px]">

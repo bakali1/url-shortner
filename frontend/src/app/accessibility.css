@@ -1,0 +1,67 @@
+/* ---------------------------------------------------------------------------
+   Engineering, accessibility, typography & overflow polish (PR B)
+   Imported after globals.css so globals.css remains untouched by PR B.
+   --------------------------------------------------------------------------- */
+
+:root {
+  /* Crisp keyboard focus ring on dark marketing, admin, and modal surfaces. */
+  --focus-ring: #c084fc;
+}
+
+.workspace-card {
+  /* High-contrast keyboard focus ring on pearl-lavender light surfaces. */
+  --focus-ring: #6d28d9;
+}
+
+@layer base {
+  /* Use clip instead of hidden so sticky/fixed layouts stay intact without
+     masking genuine overflow bugs inside nested containers. */
+  html,
+  body {
+    overflow-x: clip;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 3px;
+  }
+
+  @media (forced-colors: active) {
+    :focus-visible {
+      outline: 2px solid Highlight !important;
+      outline-offset: 2px !important;
+    }
+  }
+}
+
+@layer components {
+  /* Verified monospace font for short codes, IDs, OTPs, aliases, and key
+     numeric readouts with slashed zero + tabular digit advances. */
+  .code-numeric {
+    font-family: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo,
+      Monaco, Consolas, "Liberation Mono", monospace;
+    font-variant-numeric: slashed-zero tabular-nums;
+    font-feature-settings: "zero" 1, "tnum" 1;
+  }
+
+  .wrap-anywhere {
+    overflow-wrap: anywhere;
+  }
+
+  .link-list-scroll {
+    scrollbar-gutter: stable;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
+  .animate-float-soft,
+  .animate-aurora,
+  .animate-pulse-glow,
+  .animate-sheen {
+    animation: none !important;
+  }
+}

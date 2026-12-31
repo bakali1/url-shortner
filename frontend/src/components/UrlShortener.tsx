@@ -149,13 +149,15 @@ export default function UrlShortener() {
     >
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="w-full">
-          <TabsTrigger value="shorten" className="flex-1">
-            <Link2 className="size-4" />
-            Shorten a link
+          <TabsTrigger value="shorten" aria-label="Shorten a link" className="flex-1 gap-1.5 px-2 sm:gap-2 sm:px-4">
+            <Link2 className="size-4 shrink-0" />
+            <span className="sm:hidden">Shorten</span>
+            <span className="hidden sm:inline">Shorten a link</span>
           </TabsTrigger>
-          <TabsTrigger value="track" className="flex-1">
-            <BarChart3 className="size-4" />
-            Track &amp; Manage
+          <TabsTrigger value="track" aria-label="Track & Manage" className="flex-1 gap-1.5 px-2 sm:gap-2 sm:px-4">
+            <BarChart3 className="size-4 shrink-0" />
+            <span className="sm:hidden">Track</span>
+            <span className="hidden sm:inline">Track &amp; Manage</span>
           </TabsTrigger>
         </TabsList>
 
@@ -165,14 +167,14 @@ export default function UrlShortener() {
             {phase === "success" && result ? (
               <motion.div
                 key="success"
-                initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 14 }}
+                initial={reduceMotion ? false : { opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
-                transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                transition={{ duration: reduceMotion ? 0 : 0.28, ease: [0.22, 1, 0.36, 1] }}
               >
-                <div className="rounded-2xl border border-brand/35 bg-brand/[0.09] p-4 sm:p-5">
-                  <div className="flex items-center gap-2 text-[13px] font-medium text-brand-soft">
-                    <span className="grid size-5 place-items-center rounded-full bg-brand text-white">
+                <div className="min-w-0 rounded-2xl border border-brand/35 bg-brand/[0.09] p-4 sm:p-5">
+                  <div className="flex flex-wrap items-center gap-2 text-[13px] font-medium text-brand-soft">
+                    <span className="grid size-5 shrink-0 place-items-center rounded-full bg-brand text-white">
                       <Check className="size-3" strokeWidth={3} />
                     </span>
                     Your short link is ready
@@ -182,13 +184,13 @@ export default function UrlShortener() {
                   </div>
 
                   <p
-                    className="mt-3 break-all text-[19px] font-semibold tracking-tight text-paper sm:text-[22px]"
+                    className="code-numeric mt-3 wrap-anywhere text-[19px] font-semibold tracking-tight text-paper sm:text-[22px]"
                     aria-live="polite"
                   >
                     <a href={result.shortUrl} target="_blank" rel="noreferrer" className="hover:underline">{stripProtocol(result.shortUrl)}</a>
                   </p>
 
-                  <p className="mt-1.5 break-all text-[13px] text-muted">
+                  <p className="mt-1.5 wrap-anywhere text-[13px] text-muted">
                     → {result.destinationUrl}
                   </p>
 
@@ -235,10 +237,10 @@ export default function UrlShortener() {
                 key="form"
                 onSubmit={handleSubmit}
                 noValidate
-                initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
+                initial={reduceMotion ? false : { opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
-                transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+                transition={{ duration: reduceMotion ? 0 : 0.24, ease: [0.22, 1, 0.36, 1] }}
               >
                 {/* Destination URL */}
                 <div className="relative">
@@ -343,7 +345,7 @@ export default function UrlShortener() {
                   aria-label="Short link to look up"
                   spellCheck={false}
                   disabled={tracking}
-                  className="h-12 pl-11 text-[15px]"
+                  className="code-numeric h-12 pl-11 text-[15px]"
                 />
               </div>
               <Button
@@ -373,7 +375,7 @@ export default function UrlShortener() {
             )}
 
             {suggestions.length > 0 && !stats && (
-              <div className="mt-3 flex flex-wrap items-center gap-2 text-[12px] text-muted/80">
+              <div className="mt-3 flex min-w-0 flex-wrap items-center gap-2 text-[12px] text-muted/80">
                 <span>Try:</span>
                 {suggestions.map((link) => (
                   <button
@@ -383,7 +385,7 @@ export default function UrlShortener() {
                       setQuery(link.shortUrl);
                       setTrackError(null);
                     }}
-                    className="rounded-full border border-hairline bg-white/[0.04] px-2.5 py-1 transition-colors hover:border-brand/50 hover:text-brand-soft"
+                    className="code-numeric max-w-full truncate rounded-full border border-hairline bg-white/[0.04] px-2.5 py-1 transition-colors hover:border-brand/50 hover:text-brand-soft"
                   >
                     {link.shortCode}
                   </button>
@@ -395,25 +397,25 @@ export default function UrlShortener() {
               {stats && (
                 <motion.div
                   key={stats.link.id}
-                  initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
+                  initial={reduceMotion ? false : { opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-                  className="mt-4 rounded-2xl border border-hairline bg-white/[0.04] p-4"
+                  exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
+                  transition={{ duration: reduceMotion ? 0 : 0.26, ease: [0.22, 1, 0.36, 1] }}
+                  className="mt-4 min-w-0 rounded-2xl border border-hairline bg-white/[0.04] p-4"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="truncate text-sm font-medium text-paper">
+                    <p className="code-numeric min-w-0 wrap-anywhere text-sm font-medium text-paper sm:truncate">
                       <a href={stats.link.shortUrl} target="_blank" rel="noreferrer" className="hover:underline">{stripProtocol(stats.link.shortUrl)}</a>
                     </p>
-                    <span className="rounded-full bg-brand/15 px-2.5 py-1 text-[11px] font-semibold text-brand-soft">
+                    <span className="shrink-0 rounded-full bg-brand/15 px-2.5 py-1 text-[11px] font-semibold text-brand-soft">
                       {stats.link.effectiveStatus ?? "—"}
                     </span>
                   </div>
-                  <p className="mt-1 truncate text-[13px] text-muted">
+                  <p className="mt-1 wrap-anywhere text-[13px] text-muted sm:truncate">
                     {stats.link.destinationUrl}
                   </p>
 
-                  <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  <dl className="mt-4 grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:grid-cols-3">
                     <Stat
                       label={
                         stats.rangeDays > 0
@@ -487,9 +489,9 @@ function TrackGate({
 
 function Stat({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="rounded-xl border border-hairline bg-ink/50 px-3 py-2.5">
+    <div className="min-w-0 rounded-xl border border-hairline bg-ink/50 px-3 py-2.5">
       <dt className="text-[11px] uppercase tracking-wider text-muted/70">{label}</dt>
-      <dd className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-paper">
+      <dd className="code-numeric mt-1 flex items-center gap-1.5 text-sm font-semibold text-paper">
         {value}
       </dd>
     </div>
