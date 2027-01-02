@@ -131,7 +131,7 @@ export default function Features() {
               },
             }}
             className={cn(
-              "motion-reveal-safe group relative flex flex-col overflow-hidden rounded-3xl border border-hairline",
+              "motion-reveal-safe group relative flex flex-col overflow-clip rounded-3xl border border-hairline",
               "bg-gradient-to-br from-white/[0.055] via-white/[0.02] to-white/[0.01]",
               "p-6 backdrop-blur-xl transition-[translate,border-color] duration-200",
               "hover:-translate-y-0.5 hover:border-brand/40",
@@ -142,12 +142,16 @@ export default function Features() {
             {/* Corner bloom on hover */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -right-16 -top-16 size-48 rounded-full opacity-0 blur-3xl transition-opacity duration-700 group-hover:opacity-100"
-              style={{
-                background:
-                  "radial-gradient(closest-side, rgba(145,71,255,0.45), transparent 75%)",
-              }}
-            />
+              className="pointer-events-none absolute inset-0 overflow-hidden rounded-3xl"
+            >
+              <div
+                className="pointer-events-none absolute -right-16 -top-16 size-48 rounded-full opacity-0 blur-3xl transition-opacity duration-700 group-hover:opacity-100"
+                style={{
+                  background:
+                    "radial-gradient(closest-side, rgba(145,71,255,0.45), transparent 75%)",
+                }}
+              />
+            </div>
 
             <span
               className={cn(

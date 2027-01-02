@@ -40,7 +40,7 @@ export default function Hero() {
   };
 
   return (
-    <section id="home" className="relative overflow-hidden">
+    <section id="home" className="relative overflow-clip">
       {/* ------------------------------------------------ background ------- */}
       <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
         {/* Primary wash from the top-left, matching the reference */}

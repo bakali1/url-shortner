@@ -313,7 +313,7 @@ function DashboardBody({ user }: { user: UserProfile }) {
   };
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[208px_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[208px_minmax(0,1fr)]">
       <Sidebar
         user={user}
         view={view}
@@ -364,7 +364,7 @@ function DashboardBody({ user }: { user: UserProfile }) {
               <>
                 {/* Links first, analytics below — your links are the product.
                     Split in half: list on the left, the 4 info cards on the right. */}
-                <div className="grid items-stretch gap-4 xl:grid-cols-2">
+                <div className="grid grid-cols-1 items-stretch gap-4 xl:grid-cols-2">
                   <div className="relative min-w-0">
                     <LinkList
                       links={links}
@@ -423,7 +423,7 @@ function DashboardBody({ user }: { user: UserProfile }) {
                   />
                 )}
 
-                <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+                <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
                   <ChartCard
                     link={selected}
                     analytics={selected ? rows[selected.id] : undefined}
@@ -444,7 +444,7 @@ function DashboardBody({ user }: { user: UserProfile }) {
                     }}
                   />
                 </div>
-                <div className="grid gap-4 md:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   <ExpiringSoonCard links={expiringSoon} now={now} />
                   <PlanUsageCard
                     user={user}
@@ -773,7 +773,7 @@ function StatCards({
   ];
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex min-w-0 flex-col gap-4">
       <div className="grid grid-cols-1 gap-4 min-[380px]:grid-cols-2">
       {stats.map((stat) => {
         const Icon = stat.icon;
@@ -797,7 +797,7 @@ function StatCards({
       </div>
 
       {/* All-links trend fills the column under the info cards. */}
-      <div className={LIGHT_CARD}>
+      <div className={cn(LIGHT_CARD, "min-w-0")}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-[13px] font-semibold text-workspace-ink">Clicks trend</p>
@@ -891,15 +891,15 @@ function ChartCard({
   const left = timeLeft(link, now);
 
   return (
-    <article id="chart-card" className={cn(LIGHT_CARD, "h-full scroll-mt-28 overflow-hidden")}>
+    <article id="chart-card" className={cn(LIGHT_CARD, "h-full min-w-0 scroll-mt-28 overflow-hidden")}>
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-workspace-line pb-4 sm:pb-5">
-        <div className="min-w-0">
+        <div className="min-w-0 max-w-full">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <a
               href={link.shortUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="code-numeric min-w-0 wrap-anywhere text-[16px] font-semibold tracking-tight transition-colors hover:text-brand focus-visible:text-brand sm:truncate"
+              className="code-numeric min-w-0 max-w-full wrap-anywhere text-[16px] font-semibold tracking-tight transition-colors hover:text-brand focus-visible:text-brand sm:truncate"
             >
               {prettyShortUrl(link)}
             </a>
@@ -926,7 +926,7 @@ function ChartCard({
           </p>
         </div>
 
-        <div className="flex shrink-0 flex-wrap items-center gap-4">
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-3 sm:gap-4">
           {analytics && (
             <>
               <Metric label="Clicks" value={analytics.totalClicks} />
@@ -1012,7 +1012,7 @@ function TopLinks({
   const peak = Math.max(1, ...entries.map((entry) => entry.clicks));
 
   return (
-    <section aria-labelledby="top-links-heading" className={cn(LIGHT_CARD, "flex h-full flex-col")}>
+    <section aria-labelledby="top-links-heading" className={cn(LIGHT_CARD, "flex h-full min-w-0 flex-col")}>
       <div className="flex items-baseline justify-between gap-3">
         <h2 id="top-links-heading" className="text-[16px] font-semibold tracking-tight">
           Top links
@@ -1084,7 +1084,7 @@ function RangePicker({
     <div
       role="group"
       aria-label="Reporting window"
-      className="flex items-center gap-1 rounded-xl border border-workspace-line bg-workspace-soft/70 p-1"
+      className="flex max-w-full flex-wrap items-center gap-1 rounded-xl border border-workspace-line bg-workspace-soft/70 p-1"
     >
       {ANALYTICS_RANGES.map((range) => {
         const active = range === value;
@@ -1304,7 +1304,7 @@ function CreateLinkCard({ onCreated }: { onCreated: (link: ShortenedLink) => voi
 
 function ExpiringSoonCard({ links, now }: { links: ShortenedLink[]; now: number }) {
   return (
-    <section aria-labelledby="expiring-heading" className={cn(LIGHT_CARD, "flex h-full flex-col")}>
+    <section aria-labelledby="expiring-heading" className={cn(LIGHT_CARD, "flex h-full min-w-0 flex-col")}>
       <div className="flex items-center gap-3">
         <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#c026d3] to-[#e879f9] text-white shadow-[0_10px_22px_-8px_rgba(217,70,239,0.65)]">
           <Clock className="size-5" aria-hidden="true" />
@@ -1381,7 +1381,7 @@ function PlanUsageCard({
   const isPaid = user.planTier === "PAID";
 
   return (
-    <section aria-labelledby="plan-heading" className={cn(LIGHT_CARD, "h-full")}>
+    <section aria-labelledby="plan-heading" className={cn(LIGHT_CARD, "h-full min-w-0")}>
       <div className="flex flex-wrap items-center gap-3">
         <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-brand to-glow text-white shadow-[0_10px_22px_-8px_rgba(217,70,239,0.7)]">
           <Sparkles className="size-5" aria-hidden="true" />
@@ -1534,7 +1534,7 @@ function LinkList({
       aria-labelledby="links-heading"
       className={cn(
         LIGHT_CARD,
-        "flex scroll-mt-28 flex-col xl:absolute xl:inset-0",
+        "flex min-w-0 scroll-mt-28 flex-col xl:absolute xl:inset-0",
       )}
     >
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
@@ -1599,7 +1599,7 @@ function LinkList({
                   className="min-w-0 flex-1 text-left"
                 >
                   <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className="code-numeric min-w-0 truncate text-[15px] font-semibold tracking-tight">
+                    <span className="code-numeric min-w-0 max-w-full truncate text-[15px] font-semibold tracking-tight">
                       {prettyShortUrl(link)}
                     </span>
                     <StatusBadge status={link.effectiveStatus} />
@@ -1782,7 +1782,7 @@ function SelectedLinkStrip({
         <StatusBadge status={link.effectiveStatus} />
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {cards.map((card) => {
           const Icon = card.icon;
           return (

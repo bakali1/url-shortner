@@ -7,7 +7,11 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --experimental-transform-types --test tests/*.test.mjs"
+    "test": "node --experimental-transform-types --test tests/*.test.mjs",
+    "pretypecheck": "next typegen",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.e2e.json --noEmit",
+    "test:e2e": "playwright test --grep-invert @spring",
+    "test:e2e:spring": "RUN_SPRING_E2E=1 playwright test e2e/spring-boot.spec.ts"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.3.1",
@@ -25,8 +29,9 @@
     "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {
+    "@playwright/test": "^1.55.0",
     "@tailwindcss/turbopack": "4.3.3",
-    "@types/node": "^20",
+    "@types/node": "^22.19.19",
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
