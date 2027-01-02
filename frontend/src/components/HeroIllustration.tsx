@@ -26,6 +26,7 @@ export default function HeroIllustration() {
     >
       {/* Ambient purple glow behind the artwork */}
       <div
+        aria-hidden="true"
         className="animate-pulse-glow pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[118%] w-[112%] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl"
         style={{
           background:
@@ -33,6 +34,7 @@ export default function HeroIllustration() {
         }}
       />
       <div
+        aria-hidden="true"
         className="pointer-events-none absolute -right-6 top-4 -z-10 size-56 rounded-full blur-3xl"
         style={{
           background:
