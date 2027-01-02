@@ -9,6 +9,8 @@ const eslintConfig = defineConfig([
   globalIgnores([
     // Default ignores of eslint-config-next:
     ".next/**",
+    // Backup directories created by deploy/build tooling; never lint these.
+    ".next.prev*/**",
     "out/**",
     "build/**",
     "next-env.d.ts",
